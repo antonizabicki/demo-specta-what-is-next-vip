@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>SPECTA™ — The Ultimate Spectral Suite</title>
   <meta name="description" content="Meet SPECTA™ — The Ultimate Spectral Suite. Six real-time FFT spectral modules for sound design, mixing, and experimental audio. VST3 & AU." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -21,9 +21,9 @@
         <img src="assets/ui/specta_logo.png" alt="SPECTA" class="nav__logo" />
       </a>
       <nav class="nav__links" aria-label="Primary">
+        <a href="#hero" class="nav__link" data-scroll-to="#hero">Home</a>
         <a href="#showcase-pin" class="nav__link" data-scroll-to="#showcase-pin">Modules</a>
         <a href="#workflow" class="nav__link" data-scroll-to="#workflow">Architecture</a>
-        <a href="#specs" class="nav__link" data-scroll-to="#specs">Specs</a>
       </nav>
       <a href="https://gumroad.com" target="_blank" rel="noopener noreferrer" class="nav__cta">
         <span>Buy SPECTA</span>
@@ -62,28 +62,39 @@
         </div>
       </div>
 
-      <!-- Hero Live Looping SPECTA VST Video -->
+      <!-- Hero Live Looping SPECTA VST Video + Clickable Module Tabs Right On The Plugin! -->
       <div class="hero__stage" id="hero-stage">
         <div class="vst-unit vst-unit--hero" id="hero-chassis">
           <div class="vst-unit__bezel">
-            <video
-              class="vst-unit__video"
-              src="assets/video/hero_warp.mp4"
-              poster="assets/ui/hero_warp.webp"
-              autoplay
-              muted
-              loop
-              playsinline
-              preload="auto"
-              disablepictureinpicture
-            ></video>
+            <div class="vst-unit__surface">
+              <video
+                class="vst-unit__video"
+                src="assets/video/hero_warp.mp4"
+                poster="assets/ui/hero_warp.webp"
+                autoplay
+                muted
+                loop
+                playsinline
+                preload="auto"
+                disablepictureinpicture
+              ></video>
+              <!-- Interactive Clickable Plugin Tabs Overlay -->
+              <div class="vst-hotspots" data-hotspots="hero" aria-label="Click any module tab on the plugin">
+                <button type="button" class="vst-hotspot" data-plugin-tab="0" title="Open WARP Module"  aria-label="Open WARP Module"  style="--c:#2E5BFF; left:13.43%; top:2.26%; width:10.58%; height:6.87%"></button>
+                <button type="button" class="vst-hotspot" data-plugin-tab="1" title="Open PHASE Module" aria-label="Open PHASE Module" style="--c:#16C969; left:24.68%; top:2.26%; width:10.63%; height:6.87%"></button>
+                <button type="button" class="vst-hotspot" data-plugin-tab="2" title="Open GATE Module"  aria-label="Open GATE Module"  style="--c:#FF5919; left:35.98%; top:2.26%; width:10.58%; height:6.87%"></button>
+                <button type="button" class="vst-hotspot" data-plugin-tab="3" title="Open COMP Module"  aria-label="Open COMP Module"  style="--c:#FF2238; left:47.23%; top:2.26%; width:10.63%; height:6.87%"></button>
+                <button type="button" class="vst-hotspot" data-plugin-tab="4" title="Open ENC Module"   aria-label="Open ENC Module"   style="--c:#F5C400; left:58.53%; top:2.26%; width:10.58%; height:6.87%"></button>
+                <button type="button" class="vst-hotspot" data-plugin-tab="5" title="Open SHIFT Module" aria-label="Open SHIFT Module" style="--c:#9B4DFF; left:69.78%; top:2.26%; width:10.63%; height:6.87%"></button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
     <!-- ============================================================ -->
-    <!-- APPLE-STYLE PINNED 6-MODULE SHOWCASE                         -->
+    <!-- APPLE-STYLE NATIVE STICKY 6-MODULE SHOWCASE                  -->
     <!-- ============================================================ -->
     <section class="showcase" id="showcase-pin">
       <div class="showcase__viewport" id="showcase-viewport">
@@ -115,17 +126,29 @@
           </div>
         </div>
 
-        <!-- Pinned Split Stage: Left = Rock-Solid Locked VST Video, Right = Module Copy + Single Synced A/B Player -->
+        <!-- Sticky Split Stage: Left = Interactive Live VST Video, Right = Module Info + SPECTA / BYPASSED Player -->
         <div class="showcase__grid">
           <div class="showcase__visual">
             <div class="vst-unit vst-unit--stage" id="stage-chassis">
               <div class="vst-unit__bezel vst-unit__bezel--stack">
-                <video class="stage-video is-active" data-screen="0" src="assets/video/mod_warp.mp4"  poster="assets/ui/mod_warp.webp"  autoplay muted loop playsinline preload="auto" disablepictureinpicture></video>
-                <video class="stage-video"           data-screen="1" src="assets/video/mod_phase.mp4" poster="assets/ui/mod_phase.webp" muted loop playsinline preload="metadata" disablepictureinpicture></video>
-                <video class="stage-video"           data-screen="2" src="assets/video/mod_gate.mp4"  poster="assets/ui/mod_gate.webp"  muted loop playsinline preload="metadata" disablepictureinpicture></video>
-                <video class="stage-video"           data-screen="3" src="assets/video/mod_comp.mp4"  poster="assets/ui/mod_comp.webp"  muted loop playsinline preload="metadata" disablepictureinpicture></video>
-                <video class="stage-video"           data-screen="4" src="assets/video/mod_enc.mp4"   poster="assets/ui/mod_enc.webp"   muted loop playsinline preload="metadata" disablepictureinpicture></video>
-                <video class="stage-video"           data-screen="5" src="assets/video/mod_shift.mp4" poster="assets/ui/mod_shift.webp" muted loop playsinline preload="metadata" disablepictureinpicture></video>
+                <div class="vst-unit__surface vst-unit__surface--stack">
+                  <video class="stage-video is-active" data-screen="0" src="assets/video/mod_warp.mp4"  poster="assets/ui/mod_warp.webp"  autoplay muted loop playsinline preload="auto" disablepictureinpicture></video>
+                  <video class="stage-video"           data-screen="1" src="assets/video/mod_phase.mp4" poster="assets/ui/mod_phase.webp" muted loop playsinline preload="metadata" disablepictureinpicture></video>
+                  <video class="stage-video"           data-screen="2" src="assets/video/mod_gate.mp4"  poster="assets/ui/mod_gate.webp"  muted loop playsinline preload="metadata" disablepictureinpicture></video>
+                  <video class="stage-video"           data-screen="3" src="assets/video/mod_comp.mp4"  poster="assets/ui/mod_comp.webp"  muted loop playsinline preload="metadata" disablepictureinpicture></video>
+                  <video class="stage-video"           data-screen="4" src="assets/video/mod_enc.mp4"   poster="assets/ui/mod_enc.webp"   muted loop playsinline preload="metadata" disablepictureinpicture></video>
+                  <video class="stage-video"           data-screen="5" src="assets/video/mod_shift.mp4" poster="assets/ui/mod_shift.webp" muted loop playsinline preload="metadata" disablepictureinpicture></video>
+
+                  <!-- Clickable Plugin Tabs Right On The Live Stage VST! -->
+                  <div class="vst-hotspots" id="stage-hotspots" data-hotspots="stage" aria-label="Click any module tab on the plugin">
+                    <button type="button" class="vst-hotspot is-active" data-plugin-tab="0" title="WARP"  aria-label="Switch to WARP"  style="--c:#2E5BFF"></button>
+                    <button type="button" class="vst-hotspot"           data-plugin-tab="1" title="PHASE" aria-label="Switch to PHASE" style="--c:#16C969"></button>
+                    <button type="button" class="vst-hotspot"           data-plugin-tab="2" title="GATE"  aria-label="Switch to GATE"  style="--c:#FF5919"></button>
+                    <button type="button" class="vst-hotspot"           data-plugin-tab="3" title="COMP"  aria-label="Switch to COMP"  style="--c:#FF2238"></button>
+                    <button type="button" class="vst-hotspot"           data-plugin-tab="4" title="ENC"   aria-label="Switch to ENC"   style="--c:#F5C400"></button>
+                    <button type="button" class="vst-hotspot"           data-plugin-tab="5" title="SHIFT" aria-label="Switch to SHIFT" style="--c:#9B4DFF"></button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -150,9 +173,9 @@
                     <svg class="i-play" viewBox="0 0 12 12" fill="currentColor"><path d="M2.8 1.6L10.6 6L2.8 10.4V1.6Z"/></svg>
                     <svg class="i-pause" viewBox="0 0 12 12" fill="currentColor"><rect x="2.2" y="2" width="2.6" height="8" rx="0.8"/><rect x="7.2" y="2" width="2.6" height="8" rx="0.8"/></svg>
                   </button>
-                  <div class="ab-switch" role="group" aria-label="Bypassed or SPECTA">
-                    <button type="button" class="ab-switch__btn" data-mode="dry">BYPASSED</button>
+                  <div class="ab-switch" role="group" aria-label="SPECTA or Bypassed">
                     <button type="button" class="ab-switch__btn is-active" data-mode="wet">SPECTA</button>
+                    <button type="button" class="ab-switch__btn" data-mode="dry">BYPASSED</button>
                   </div>
                   <span class="ab-player__time">00:00</span>
                 </div>
@@ -178,9 +201,9 @@
                     <svg class="i-play" viewBox="0 0 12 12" fill="currentColor"><path d="M2.8 1.6L10.6 6L2.8 10.4V1.6Z"/></svg>
                     <svg class="i-pause" viewBox="0 0 12 12" fill="currentColor"><rect x="2.2" y="2" width="2.6" height="8" rx="0.8"/><rect x="7.2" y="2" width="2.6" height="8" rx="0.8"/></svg>
                   </button>
-                  <div class="ab-switch" role="group" aria-label="Bypassed or SPECTA">
-                    <button type="button" class="ab-switch__btn" data-mode="dry">BYPASSED</button>
+                  <div class="ab-switch" role="group" aria-label="SPECTA or Bypassed">
                     <button type="button" class="ab-switch__btn is-active" data-mode="wet">SPECTA</button>
+                    <button type="button" class="ab-switch__btn" data-mode="dry">BYPASSED</button>
                   </div>
                   <span class="ab-player__time">00:00</span>
                 </div>
@@ -206,9 +229,9 @@
                     <svg class="i-play" viewBox="0 0 12 12" fill="currentColor"><path d="M2.8 1.6L10.6 6L2.8 10.4V1.6Z"/></svg>
                     <svg class="i-pause" viewBox="0 0 12 12" fill="currentColor"><rect x="2.2" y="2" width="2.6" height="8" rx="0.8"/><rect x="7.2" y="2" width="2.6" height="8" rx="0.8"/></svg>
                   </button>
-                  <div class="ab-switch" role="group" aria-label="Bypassed or SPECTA">
-                    <button type="button" class="ab-switch__btn" data-mode="dry">BYPASSED</button>
+                  <div class="ab-switch" role="group" aria-label="SPECTA or Bypassed">
                     <button type="button" class="ab-switch__btn is-active" data-mode="wet">SPECTA</button>
+                    <button type="button" class="ab-switch__btn" data-mode="dry">BYPASSED</button>
                   </div>
                   <span class="ab-player__time">00:00</span>
                 </div>
@@ -234,9 +257,9 @@
                     <svg class="i-play" viewBox="0 0 12 12" fill="currentColor"><path d="M2.8 1.6L10.6 6L2.8 10.4V1.6Z"/></svg>
                     <svg class="i-pause" viewBox="0 0 12 12" fill="currentColor"><rect x="2.2" y="2" width="2.6" height="8" rx="0.8"/><rect x="7.2" y="2" width="2.6" height="8" rx="0.8"/></svg>
                   </button>
-                  <div class="ab-switch" role="group" aria-label="Bypassed or SPECTA">
-                    <button type="button" class="ab-switch__btn" data-mode="dry">BYPASSED</button>
+                  <div class="ab-switch" role="group" aria-label="SPECTA or Bypassed">
                     <button type="button" class="ab-switch__btn is-active" data-mode="wet">SPECTA</button>
+                    <button type="button" class="ab-switch__btn" data-mode="dry">BYPASSED</button>
                   </div>
                   <span class="ab-player__time">00:00</span>
                 </div>
@@ -262,9 +285,9 @@
                     <svg class="i-play" viewBox="0 0 12 12" fill="currentColor"><path d="M2.8 1.6L10.6 6L2.8 10.4V1.6Z"/></svg>
                     <svg class="i-pause" viewBox="0 0 12 12" fill="currentColor"><rect x="2.2" y="2" width="2.6" height="8" rx="0.8"/><rect x="7.2" y="2" width="2.6" height="8" rx="0.8"/></svg>
                   </button>
-                  <div class="ab-switch" role="group" aria-label="Bypassed or SPECTA">
-                    <button type="button" class="ab-switch__btn" data-mode="dry">BYPASSED</button>
+                  <div class="ab-switch" role="group" aria-label="SPECTA or Bypassed">
                     <button type="button" class="ab-switch__btn is-active" data-mode="wet">SPECTA</button>
+                    <button type="button" class="ab-switch__btn" data-mode="dry">BYPASSED</button>
                   </div>
                   <span class="ab-player__time">00:00</span>
                 </div>
@@ -290,9 +313,9 @@
                     <svg class="i-play" viewBox="0 0 12 12" fill="currentColor"><path d="M2.8 1.6L10.6 6L2.8 10.4V1.6Z"/></svg>
                     <svg class="i-pause" viewBox="0 0 12 12" fill="currentColor"><rect x="2.2" y="2" width="2.6" height="8" rx="0.8"/><rect x="7.2" y="2" width="2.6" height="8" rx="0.8"/></svg>
                   </button>
-                  <div class="ab-switch" role="group" aria-label="Bypassed or SPECTA">
-                    <button type="button" class="ab-switch__btn" data-mode="dry">BYPASSED</button>
+                  <div class="ab-switch" role="group" aria-label="SPECTA or Bypassed">
                     <button type="button" class="ab-switch__btn is-active" data-mode="wet">SPECTA</button>
+                    <button type="button" class="ab-switch__btn" data-mode="dry">BYPASSED</button>
                   </div>
                   <span class="ab-player__time">00:00</span>
                 </div>
@@ -306,7 +329,7 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- ARCHITECTURE & SPECS (ROUNDED)                               -->
+    <!-- ARCHITECTURE (ROUNDED)                                       -->
     <!-- ============================================================ -->
     <section class="arch" id="workflow">
       <div class="container">
@@ -331,7 +354,7 @@
             <h3>Preset &amp; History</h3>
             <p>Dedicated Factory &amp; User preset browser, one-click import/export, and independent Undo / Redo stacks per module.</p>
           </div>
-          <div class="spec-cell" id="specs">
+          <div class="spec-cell">
             <span class="spec-cell__num">64-BIT</span>
             <h3>macOS &amp; Windows</h3>
             <p>macOS 11+ Universal (Apple Silicon &amp; Intel) in VST3 &amp; AU. Windows 10/11 (64-bit) in VST3. PDF Manual included.</p>

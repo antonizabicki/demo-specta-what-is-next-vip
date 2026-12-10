@@ -1,41 +1,60 @@
 /* ============================================================================
-   SPECTA™ — Interactive Engine v3
-   1. Native-Retina WebGL Animated Aurora + True 1:1 Physical-Pixel 24fps Grain
-   2. Unified Dual-Stream Synced BYPASSED / SPECTA Player (both tracks play simultaneously!)
-   3. Rock-Solid Pinned Showcase (zero video jump/tilt) + Lenis + GSAP ScrollTrigger
+   SPECTA™ — Interactive Engine v4
+   1. Native-Retina WebGL Animated Aurora + 24fps Cinema Film Grain (Mobile-tuned)
+   2. Unified Dual-Stream Synced SPECTA / BYPASSED Player
+   3. Native CSS Sticky Apple Scroll (zero jump!) + Clickable Live VST Plugin Tabs
    ============================================================================ */
 
 (() => {
   'use strict';
 
+  // Measured exact capsule rects for the 6 plugin pills in both source UI aspect sizes
+  const PILL_RECTS_WIDE = [
+    { l: 13.43, t: 2.26, w: 10.58, h: 6.87 },
+    { l: 24.68, t: 2.26, w: 10.63, h: 6.87 },
+    { l: 35.98, t: 2.26, w: 10.58, h: 6.87 },
+    { l: 47.23, t: 2.26, w: 10.63, h: 6.87 },
+    { l: 58.53, t: 2.26, w: 10.58, h: 6.87 },
+    { l: 69.78, t: 2.26, w: 10.63, h: 6.87 },
+  ];
+
+  const PILL_RECTS_STD = [
+    { l: 14.15, t: 2.41, w: 10.22, h: 7.31 },
+    { l: 25.08, t: 2.41, w: 10.27, h: 7.31 },
+    { l: 36.07, t: 2.41, w: 10.27, h: 7.31 },
+    { l: 47.05, t: 2.41, w: 10.22, h: 7.31 },
+    { l: 57.98, t: 2.41, w: 10.27, h: 7.31 },
+    { l: 68.96, t: 2.41, w: 10.22, h: 7.31 },
+  ];
+
   const MODULES = [
     {
-      id: 'warp',
+      id: 'warp', rects: PILL_RECTS_STD,
       hex: '#2E5BFF', midHex: '#4D7AFF', paleHex: '#DCE6FF',
       primary: [46, 91, 255], mid: [77, 122, 255], pale: [220, 230, 255],
     },
     {
-      id: 'phase',
+      id: 'phase', rects: PILL_RECTS_STD,
       hex: '#16C969', midHex: '#42E88E', paleHex: '#D8FDE8',
       primary: [22, 201, 105], mid: [66, 232, 142], pale: [216, 253, 232],
     },
     {
-      id: 'gate',
+      id: 'gate', rects: PILL_RECTS_STD,
       hex: '#FF5919', midHex: '#FF824A', paleHex: '#FFE4D6',
       primary: [255, 89, 25], mid: [255, 130, 74], pale: [255, 228, 214],
     },
     {
-      id: 'comp',
+      id: 'comp', rects: PILL_RECTS_WIDE,
       hex: '#FF2238', midHex: '#FF5A6A', paleHex: '#FFDCE0',
       primary: [255, 34, 56], mid: [255, 90, 106], pale: [255, 220, 224],
     },
     {
-      id: 'enc',
+      id: 'enc', rects: PILL_RECTS_WIDE,
       hex: '#F5C400', midHex: '#FFDF4D', paleHex: '#FFF6CC',
       primary: [245, 196, 0], mid: [255, 223, 77], pale: [255, 246, 204],
     },
     {
-      id: 'shift',
+      id: 'shift', rects: PILL_RECTS_STD,
       hex: '#9B4DFF', midHex: '#BA80FF', paleHex: '#EEE0FF',
       primary: [155, 77, 255], mid: [186, 128, 255], pale: [238, 224, 255],
     },
@@ -67,6 +86,7 @@
       this.resize();
       window.addEventListener('resize', () => this.resize());
       window.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
         this.mouse.x = (e.clientX / window.innerWidth - 0.5) * 2.0;
         this.mouse.y = (e.clientY / window.innerHeight - 0.5) * 2.0;
       }, { passive: true });
@@ -243,7 +263,9 @@
     }
 
     resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Smooth battery-friendly DPR cap on phones, crisp 2x Retina on desktop
+      const maxDpr = window.innerWidth <= 768 ? 1.5 : 2.0;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
       this.canvas.width = Math.max(320, Math.floor(window.innerWidth * dpr));
       this.canvas.height = Math.max(200, Math.floor(window.innerHeight * dpr));
       if (this.isWebGL) {
@@ -310,9 +332,7 @@
   }
 
   // ==========================================================================
-  // 2. UNIFIED DUAL-STREAM SYNCED BYPASSED / SPECTA A/B PLAYER
-  //    Both DRY and WET run simultaneously at the exact same position!
-  //    Toggling BYPASSED <-> SPECTA crossfades gain instantaneously (12ms).
+  // 2. UNIFIED DUAL-STREAM SYNCED SPECTA / BYPASSED PLAYER
   // ==========================================================================
   class SpectaDualSyncPlayers {
     constructor() {
@@ -356,8 +376,8 @@
         const modId = el.dataset.module || 'warp';
         const mod = MODULES.find((m) => m.id === modId) || MODULES[0];
         const playBtn = el.querySelector('.ab-player__play');
-        const dryBtn = el.querySelector('.ab-switch__btn[data-mode="dry"]');
         const wetBtn = el.querySelector('.ab-switch__btn[data-mode="wet"]');
+        const dryBtn = el.querySelector('.ab-switch__btn[data-mode="dry"]');
         const canvas = el.querySelector('.ab-player__wave');
         const timeEl = el.querySelector('.ab-player__time');
 
@@ -369,14 +389,14 @@
         wetAudio.loop = true;
 
         const p = {
-          el, modId, mod, playBtn, dryBtn, wetBtn, canvas, timeEl,
+          el, modId, mod, playBtn, wetBtn, dryBtn, canvas, timeEl,
           ctx: canvas.getContext('2d'),
           dryUrl: el.dataset.audioDry,
           wetUrl: el.dataset.audioWet,
           dryAudio, wetAudio,
           dryPeaks: this.buildPeaks(idx * 2 + 1, 'dry', modId),
           wetPeaks: this.buildPeaks(idx * 2 + 1, 'wet', modId),
-          mode: 'wet', // starts on SPECTA
+          mode: 'wet', // SPECTA first & default
           hasRealFiles: null,
           duration: 8.0,
           progress: 0,
@@ -386,10 +406,11 @@
         };
 
         playBtn.addEventListener('click', () => this.togglePlay(p));
-        dryBtn.addEventListener('click', () => this.setMode(p, 'dry'));
         wetBtn.addEventListener('click', () => this.setMode(p, 'wet'));
+        dryBtn.addEventListener('click', () => this.setMode(p, 'dry'));
 
         canvas.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'touch') return;
           const r = canvas.getBoundingClientRect();
           p.hoverFrac = clamp((e.clientX - r.left) / r.width, 0, 1);
           this.drawWave(p);
@@ -414,7 +435,8 @@
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.players.forEach((p) => {
         const r = p.canvas.getBoundingClientRect();
-        const w = Math.max(140, Math.floor(r.width));
+        if (r.width < 10) return; // hidden on mobile inactive panel
+        const w = Math.floor(r.width);
         const h = Math.max(36, Math.floor(r.height));
         p.canvas.width = w * dpr;
         p.canvas.height = h * dpr;
@@ -498,17 +520,14 @@
 
     applyLiveMute(p) {
       const isWet = p.mode === 'wet';
-      // 1. Real dual HTMLAudioElement lockstep volume switch
       if (p.hasRealFiles) {
         p.dryAudio.muted = isWet;
         p.wetAudio.muted = !isWet;
-        // Keep tight phase sync between the two tracks
         if (Math.abs(p.dryAudio.currentTime - p.wetAudio.currentTime) > 0.04) {
           if (isWet) p.wetAudio.currentTime = p.dryAudio.currentTime;
           else p.dryAudio.currentTime = p.wetAudio.currentTime;
         }
       }
-      // 2. Built-in dual-bus Web Audio preview (instant 12ms crossfade, zero click!)
       if (this.synthRig && this.active === p) {
         const { ctx, dryGain, wetGain } = this.synthRig;
         const now = ctx.currentTime;
@@ -521,8 +540,8 @@
 
     setMode(p, mode) {
       p.mode = mode;
-      p.dryBtn.classList.toggle('is-active', mode === 'dry');
       p.wetBtn.classList.toggle('is-active', mode === 'wet');
+      p.dryBtn.classList.toggle('is-active', mode === 'dry');
       if (this.active === p) {
         this.applyLiveMute(p);
       }
@@ -545,7 +564,6 @@
       this.synthRig = null;
     }
 
-    // Launches BOTH Dry and Wet synth buses simultaneously so switching BYPASSED/SPECTA is 100% locked in time!
     startDualSynth(p) {
       this.stopSynth();
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -557,7 +575,6 @@
       const oscs = [];
       const lfos = [];
 
-      // --- DRY BUS (Bypassed) ---
       const dryGain = ctx.createGain();
       dryGain.gain.value = p.mode === 'dry' ? 0.09 : 0.0001;
       const dryFilter = ctx.createBiquadFilter();
@@ -578,7 +595,6 @@
         oscs.push(o);
       });
 
-      // --- WET BUS (SPECTA Module Character) ---
       const wetGain = ctx.createGain();
       wetGain.gain.value = p.mode === 'wet' ? 0.10 : 0.0001;
       const wetGateGain = ctx.createGain();
@@ -676,7 +692,6 @@
         p.dryAudio.currentTime = startPos;
         p.wetAudio.currentTime = startPos;
         this.applyLiveMute(p);
-        // Start BOTH tracks simultaneously!
         Promise.all([p.dryAudio.play(), p.wetAudio.play()]).catch(() => {});
       } else {
         p.synthOffset = p.progress * p.duration;
@@ -721,19 +736,19 @@
   const players = new SpectaDualSyncPlayers();
 
   // ==========================================================================
-  // 3. LENIS SMOOTH SCROLL + ROCK-SOLID GSAP PINNED SHOWCASE
+  // 3. LENIS SMOOTH SCROLL + NATIVE CSS STICKY SHOWCASE + CLICKABLE VST TABS
   // ==========================================================================
   const hasGSAP = typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined';
   const hasLenis = typeof window.Lenis !== 'undefined';
 
   let lenis = null;
-  if (hasLenis) {
+  if (hasLenis && window.innerWidth > 980) {
+    // Desktop: buttery Lenis inertia; Mobile: native iOS/Android momentum scrolling feels best!
     lenis = new window.Lenis({
-      duration: 1.2,
+      duration: 1.18,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      wheelMultiplier: 0.92,
-      touchMultiplier: 1.4,
+      wheelMultiplier: 0.9,
     });
   }
 
@@ -749,22 +764,48 @@
     requestAnimationFrame(raf);
   }
 
+  function smoothScrollTo(target) {
+    if (lenis) {
+      lenis.scrollTo(target, { offset: 0, duration: 1.25 });
+    } else if (typeof target === 'number') {
+      window.scrollTo({ top: target, behavior: 'smooth' });
+    } else {
+      document.querySelector(target)?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+
   document.querySelectorAll('[data-scroll-to]').forEach((el) => {
     el.addEventListener('click', (e) => {
       const target = el.getAttribute('data-scroll-to');
       if (!target) return;
       e.preventDefault();
-      if (lenis) lenis.scrollTo(target, { offset: 0, duration: 1.3 });
-      else document.querySelector(target)?.scrollIntoView({ behavior: 'smooth' });
+      if (target === '#hero') {
+        smoothScrollTo(0);
+      } else {
+        smoothScrollTo(target);
+      }
     });
   });
 
   const tabBtns = Array.from(document.querySelectorAll('.tab-strip__btn'));
   const stageVideos = Array.from(document.querySelectorAll('.stage-video'));
   const modPanels = Array.from(document.querySelectorAll('.mod-panel'));
+  const stageHotspots = Array.from(document.querySelectorAll('#stage-hotspots .vst-hotspot'));
   const progressBar = document.getElementById('showcase-progress');
 
-  let currentModuleIdx = 0;
+  let currentModuleIdx = -1;
+
+  function alignStageHotspots(idx) {
+    const rects = MODULES[idx].rects;
+    stageHotspots.forEach((btn, i) => {
+      const r = rects[i];
+      btn.style.left = `${r.l}%`;
+      btn.style.top = `${r.t}%`;
+      btn.style.width = `${r.w}%`;
+      btn.style.height = `${r.h}%`;
+      btn.classList.toggle('is-active', i === idx);
+    });
+  }
 
   function syncActiveVideo(idx) {
     stageVideos.forEach((vid, i) => {
@@ -788,6 +829,7 @@
 
     tabBtns.forEach((b, i) => b.classList.toggle('is-active', i === idx));
     modPanels.forEach((p, i) => p.classList.toggle('is-active', i === idx));
+    alignStageHotspots(idx);
     syncActiveVideo(idx);
 
     if (changed) {
@@ -811,7 +853,7 @@
     const activeIdx = Math.min(total - 1, Math.floor(progress * total));
     activateModule(activeIdx, false);
 
-    // Smooth continuous aurora color morph across all 6 modules — ZERO jumping on the video frame!
+    // Smooth continuous aurora color morph across all 6 modules
     const scaled = progress * (total - 1);
     const i0 = Math.floor(scaled);
     const i1 = Math.min(total - 1, i0 + 1);
@@ -845,13 +887,29 @@
 
     const mm = gsap.matchMedia();
     mm.add('(min-width: 981px)', () => {
+      // Smooth velvet entrance on inner children (keeps sticky #showcase-viewport 100% transform-free!)
+      gsap.fromTo('#showcase-viewport .showcase__nav, #showcase-viewport .showcase__grid',
+        { opacity: 0.25, y: 28 },
+        {
+          opacity: 1,
+          y: 0,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '#showcase-pin',
+            start: 'top 92%',
+            end: 'top 14%',
+            scrub: true,
+          },
+        }
+      );
+
+      // Native CSS position: sticky handles pinning with ZERO DOM jump;
+      // ScrollTrigger purely tracks scroll progress 0 -> 1 across the 560vh container!
       showcaseTrigger = ScrollTrigger.create({
         trigger: '#showcase-pin',
-        pin: '#showcase-viewport',
         start: 'top top',
-        end: '+=520%',
-        scrub: 0.35,
-        anticipatePin: 1,
+        end: 'bottom bottom',
+        scrub: true,
         onUpdate: (self) => updateShowcaseByProgress(self.progress),
         onLeaveBack: () => {
           aurora.setTargetPalette(MODULES[0].primary, MODULES[0].mid, MODULES[0].pale);
@@ -862,6 +920,7 @@
           setCssAccent(MODULES[0]);
         },
       });
+
       return () => {
         if (showcaseTrigger) {
           showcaseTrigger.kill();
@@ -876,13 +935,13 @@
 
     document.querySelectorAll('.reveal').forEach((el) => {
       gsap.from(el, {
-        y: 26,
+        y: 24,
         opacity: 0,
-        duration: 0.8,
+        duration: 0.78,
         ease: 'power3.out',
         scrollTrigger: {
           trigger: el,
-          start: 'top 86%',
+          start: 'top 88%',
           once: true,
         },
       });
@@ -907,23 +966,32 @@
     if (showcaseTrigger && window.innerWidth >= 981) {
       const span = showcaseTrigger.end - showcaseTrigger.start;
       const targetY = showcaseTrigger.start + ((idx + 0.5) / MODULES.length) * span;
-      if (lenis) lenis.scrollTo(targetY, { duration: 1.25 });
-      else window.scrollTo({ top: targetY, behavior: 'smooth' });
+      smoothScrollTo(targetY);
     } else {
       activateModule(idx, true);
-      if (progressBar) progressBar.style.width = `${((idx + 1) / MODULES.length) * 100}%`;
       const el = document.getElementById('showcase-pin');
       if (el) {
-        if (lenis) lenis.scrollTo(el, { duration: 1.1 });
-        else el.scrollIntoView({ behavior: 'smooth' });
+        const top = el.getBoundingClientRect().top + window.scrollY - 68;
+        if (Math.abs(window.scrollY - top) > 120) {
+          smoothScrollTo(top);
+        }
       }
     }
   }
 
+  // Top switcher pills
   tabBtns.forEach((btn) => {
     btn.addEventListener('click', () => jumpToModule(Number(btn.dataset.moduleTab)));
   });
 
+  // Direct clickable module tabs right on BOTH Hero VST and Showcase VST!
+  document.querySelectorAll('[data-plugin-tab]').forEach((hotspot) => {
+    hotspot.addEventListener('click', () => {
+      const idx = Number(hotspot.dataset.pluginTab);
+      jumpToModule(idx);
+    });
+  });
+
+  activateModule(0, true);
   setupScrollAnimations();
-  syncActiveVideo(0);
 })();

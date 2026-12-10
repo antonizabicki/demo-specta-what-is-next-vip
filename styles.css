@@ -1,6 +1,6 @@
 /* ============================================================================
    SPECTA™ — Rounded Squircle & Capsule Design Language
-   Matches SPECTA's native Apple/Japanese UI geometry everywhere
+   Native CSS Sticky Apple Scroll · Interactive Plugin Tabs · Full Mobile Polish
    ============================================================================ */
 
 @font-face {
@@ -68,13 +68,15 @@
   padding: 0;
 }
 
+/* overflow-x: clip preserves native CSS position: sticky smoothly! */
 html {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-display);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html.lenis, html.lenis body { height: auto; }
@@ -85,7 +87,7 @@ body {
   background: transparent;
   min-height: 100vh;
   position: relative;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* ============================================================================
@@ -96,6 +98,7 @@ body {
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   z-index: -1;
   pointer-events: none;
   display: block;
@@ -107,17 +110,17 @@ body {
 }
 
 /* ============================================================================
-   ROUNDED FLOATING TOP BAR (Clean Poppins White Typography on Pure Obsidian)
+   ROUNDED FLOATING TOP BAR
    ============================================================================ */
 .nav {
   position: fixed;
-  top: 16px;
+  top: max(14px, env(safe-area-inset-top));
   left: 0;
   right: 0;
   z-index: 100;
   display: flex;
   justify-content: center;
-  padding: 0 20px;
+  padding: 0 18px;
   pointer-events: none;
 }
 
@@ -125,7 +128,7 @@ body {
   pointer-events: auto;
   width: min(1180px, 100%);
   height: 58px;
-  padding: 0 11px 0 24px;
+  padding: 0 10px 0 24px;
   border-radius: 999px;
   background: rgba(11, 12, 16, 0.82);
   backdrop-filter: blur(22px) saturate(140%);
@@ -135,13 +138,14 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 20px;
 }
 
 .nav__brand {
   display: flex;
   align-items: center;
   text-decoration: none;
+  flex-shrink: 0;
 }
 
 .nav__logo {
@@ -157,7 +161,7 @@ body {
 }
 
 .nav__link {
-  color: rgba(255, 255, 255, 0.84);
+  color: rgba(255, 255, 255, 0.86);
   text-decoration: none;
   font-family: var(--font-display);
   font-size: 0.88rem;
@@ -184,6 +188,7 @@ body {
   font-size: 0.82rem;
   font-weight: 600;
   letter-spacing: -0.01em;
+  flex-shrink: 0;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
 }
 
@@ -260,7 +265,7 @@ body {
    ============================================================================ */
 .hero {
   min-height: 100vh;
-  padding: 138px 24px 72px;
+  padding: 136px 24px 88px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -276,12 +281,12 @@ body {
 }
 
 .hero__title {
-  font-size: clamp(3.2rem, 7.2vw, 5.9rem);
+  font-size: clamp(2.6rem, 7.2vw, 5.9rem);
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.02;
   letter-spacing: -0.045em;
   color: #ffffff;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .hero__brand {
@@ -298,7 +303,7 @@ body {
 }
 
 .hero__subtitle {
-  font-size: clamp(1.18rem, 2.2vw, 1.58rem);
+  font-size: clamp(1.1rem, 2.2vw, 1.58rem);
   font-weight: 500;
   letter-spacing: -0.015em;
   color: rgba(235, 240, 252, 0.78);
@@ -313,14 +318,13 @@ body {
 }
 
 /* ============================================================================
-   LIVE LOOPING VST UNIT CHASSIS (ROUNDED SQUIRCLE)
+   LIVE LOOPING VST UNIT CHASSIS + INTERACTIVE PLUGIN TABS OVERLAY
    ============================================================================ */
 .hero__stage {
   width: min(1040px, 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  perspective: 1400px;
 }
 
 .vst-unit {
@@ -341,27 +345,67 @@ body {
   overflow: hidden;
 }
 
+.vst-unit__surface {
+  position: relative;
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0d0e12;
+}
+
 .vst-unit__video {
   width: 100%;
   height: auto;
   display: block;
-  border-radius: 18px;
   background: #0d0e12;
   pointer-events: none;
 }
 
+/* Interactive Clickable Plugin Tabs directly aligned over the VST's 6 top pills! */
+.vst-hotspots {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.vst-hotspot {
+  position: absolute;
+  appearance: none;
+  pointer-events: auto;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+}
+
+.vst-hotspot:hover {
+  border-color: color-mix(in srgb, var(--c) 85%, #ffffff);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--c) 50%, transparent);
+}
+
+.vst-hotspot:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
 /* ============================================================================
-   APPLE-STYLE PINNED 6-MODULE SHOWCASE
+   APPLE-STYLE NATIVE CSS STICKY 6-MODULE SHOWCASE (ZERO JUMP!)
    ============================================================================ */
 .showcase {
   position: relative;
   width: 100%;
+  height: 560vh; /* Generous smooth runway for all 6 modules */
 }
 
 .showcase__viewport {
+  position: sticky;
+  top: 0;
   width: 100%;
   height: 100vh;
-  min-height: 680px;
+  min-height: 660px;
   padding: 96px 32px 28px;
   display: flex;
   flex-direction: column;
@@ -372,7 +416,7 @@ body {
 /* Rounded Pill Module Switcher */
 .showcase__nav {
   width: min(1320px, 100%);
-  margin-bottom: 26px;
+  margin-bottom: 24px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -381,10 +425,10 @@ body {
 .tab-strip {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
+  gap: 6px;
   padding: 5px;
   border-radius: 999px;
-  background: rgba(11, 12, 16, 0.72);
+  background: rgba(11, 12, 16, 0.74);
   border: 1px solid rgba(255, 255, 255, 0.11);
   backdrop-filter: blur(18px);
 }
@@ -394,7 +438,7 @@ body {
   background: transparent;
   border: 1px solid transparent;
   border-radius: 999px;
-  height: 36px;
+  height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -403,7 +447,7 @@ body {
   font-size: 0.76rem;
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: rgba(235, 240, 252, 0.52);
+  color: rgba(235, 240, 252, 0.54);
   cursor: pointer;
   transition: color 0.25s ease, background 0.25s ease, border-color 0.25s ease;
 }
@@ -419,7 +463,7 @@ body {
 }
 
 .tab-strip__btn.is-active {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.11);
   border-color: color-mix(in srgb, var(--c) 70%, rgba(255, 255, 255, 0.2));
   color: #ffffff;
 }
@@ -445,31 +489,33 @@ body {
   transition: background 0.35s ease;
 }
 
-/* Pinned Split Grid */
+/* Sticky Split Grid */
 .showcase__grid {
   width: min(1320px, 100%);
   display: grid;
-  grid-template-columns: minmax(0, 1.38fr) minmax(360px, 0.86fr);
-  gap: clamp(28px, 3.6vw, 56px);
+  grid-template-columns: minmax(0, 1.38fr) minmax(350px, 0.86fr);
+  gap: clamp(24px, 3.6vw, 56px);
   align-items: center;
 }
 
 /* Left: 100% Rock-Solid Locked Video Frame (pure opacity crossfade, zero jump!) */
 .vst-unit__bezel--stack {
-  aspect-ratio: 1440 / 854;
   padding: 7px;
+}
+
+.vst-unit__surface--stack {
+  aspect-ratio: 1440 / 854;
 }
 
 .stage-video {
   position: absolute;
-  inset: 7px;
-  width: calc(100% - 14px);
-  height: calc(100% - 14px);
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: fill;
-  border-radius: 18px;
   background: #0d0e12;
   opacity: 0;
-  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 
@@ -480,7 +526,7 @@ body {
 /* Right: Stacked Editorial Module Panels */
 .showcase__panels {
   position: relative;
-  min-height: 360px;
+  min-height: 350px;
   display: grid;
 }
 
@@ -490,10 +536,10 @@ body {
   flex-direction: column;
   justify-content: center;
   opacity: 0;
-  transform: translateY(14px);
+  transform: translateY(12px);
   pointer-events: none;
-  transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .mod-panel.is-active {
@@ -525,7 +571,7 @@ body {
 }
 
 .mod-panel__title {
-  font-size: clamp(2.1rem, 3.2vw, 2.95rem);
+  font-size: clamp(1.95rem, 3.2vw, 2.95rem);
   font-weight: 700;
   line-height: 1.04;
   letter-spacing: -0.035em;
@@ -541,10 +587,10 @@ body {
 }
 
 /* ============================================================================
-   UNIFIED SINGLE SYNCED A/B PLAYER (ROUNDED SQUIRCLE + BYPASSED / SPECTA PILL)
+   UNIFIED SINGLE SYNCED A/B PLAYER (SPECTA FIRST, THEN BYPASSED)
    ============================================================================ */
 .ab-player {
-  padding: 14px 16px 14px;
+  padding: 14px 16px;
   border-radius: 22px;
   background: rgba(11, 12, 16, 0.8);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -564,8 +610,8 @@ body {
 
 .ab-player__play {
   appearance: none;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: #ffffff;
@@ -574,7 +620,7 @@ body {
   place-items: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
 }
 
 .ab-player__play svg {
@@ -590,7 +636,7 @@ body {
   transform: scale(1.05);
 }
 
-/* Segmented BYPASSED / SPECTA Toggle Pill */
+/* Segmented SPECTA / BYPASSED Toggle Pill */
 .ab-switch {
   display: inline-flex;
   align-items: center;
@@ -605,7 +651,7 @@ body {
   appearance: none;
   border: none;
   background: transparent;
-  height: 30px;
+  height: 32px;
   padding: 0 14px;
   border-radius: 999px;
   font-family: var(--font-mono);
@@ -621,17 +667,16 @@ body {
   color: #ffffff;
 }
 
-.ab-switch__btn[data-mode="dry"].is-active {
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
-}
-
 .ab-switch__btn[data-mode="wet"].is-active {
   background: var(--mod-col);
   color: #ffffff;
 }
 
-/* High contrast dark label on Cyber Yellow ENC pill */
+.ab-switch__btn[data-mode="dry"].is-active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
 .mod-panel[data-module-id="enc"] .ab-switch__btn[data-mode="wet"].is-active {
   color: #0b0c10;
 }
@@ -656,17 +701,18 @@ body {
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.025);
   cursor: pointer;
+  touch-action: pan-y;
 }
 
 /* ============================================================================
    ROUNDED ARCHITECTURE & SPECS GRID
    ============================================================================ */
 .arch {
-  padding: 132px 0 96px;
+  padding: 124px 0 92px;
 }
 
 .arch__head {
-  margin-bottom: 44px;
+  margin-bottom: 42px;
 }
 
 .arch__kicker {
@@ -679,7 +725,7 @@ body {
 }
 
 .arch__title {
-  font-size: clamp(2.1rem, 4.2vw, 3.25rem);
+  font-size: clamp(2rem, 4.2vw, 3.25rem);
   font-weight: 700;
   letter-spacing: -0.035em;
   color: #ffffff;
@@ -733,7 +779,7 @@ body {
    FINAL CTA & FOOTER
    ============================================================================ */
 .cta-final {
-  padding: 84px 0 116px;
+  padding: 72px 0 110px;
 }
 
 .cta-final__inner {
@@ -758,7 +804,7 @@ body {
 }
 
 .cta-final__title {
-  font-size: clamp(1.9rem, 4vw, 3.1rem);
+  font-size: clamp(1.75rem, 4vw, 3.1rem);
   font-weight: 700;
   letter-spacing: -0.035em;
   color: #ffffff;
@@ -766,7 +812,7 @@ body {
 }
 
 .footer {
-  padding: 26px 0 38px;
+  padding: 24px 0 max(36px, env(safe-area-inset-bottom));
 }
 
 .footer__inner {
@@ -780,7 +826,7 @@ body {
 }
 
 /* ============================================================================
-   RESPONSIVE
+   TABLET & MOBILE OPTIMIZATION
    ============================================================================ */
 @media (max-width: 1024px) {
   .spec-matrix {
@@ -792,31 +838,217 @@ body {
 }
 
 @media (max-width: 980px) {
-  .nav__links { display: none; }
+  .nav {
+    padding: 0 14px;
+  }
+
+  .nav__inner {
+    height: 54px;
+    padding: 0 8px 0 18px;
+  }
+
+  .nav__links {
+    display: none;
+  }
+
+  .hero {
+    min-height: auto;
+    padding: 112px 18px 56px;
+  }
+
+  .hero__content {
+    margin-bottom: 32px;
+  }
+
+  .showcase {
+    height: auto;
+  }
 
   .showcase__viewport {
+    position: relative;
+    top: auto;
     height: auto;
     min-height: 0;
-    padding: 96px 20px 64px;
+    padding: 56px 18px 64px;
+  }
+
+  .showcase__nav {
+    margin-bottom: 18px;
   }
 
   .tab-strip {
     grid-template-columns: repeat(3, 1fr);
     border-radius: 22px;
+    padding: 6px;
+    gap: 6px;
+  }
+
+  .tab-strip__btn {
+    height: 40px;
+    font-size: 0.74rem;
+  }
+
+  .tab-strip__track {
+    display: none;
   }
 
   .showcase__grid {
     grid-template-columns: 1fr;
-    gap: 28px;
+    gap: 24px;
   }
 
   .showcase__panels {
-    min-height: 320px;
+    min-height: 0;
+  }
+
+  /* On mobile, hide inactive panels cleanly from flow so height matches active module exactly */
+  .mod-panel {
+    display: none;
+    transform: none;
+  }
+
+  .mod-panel.is-active {
+    display: flex;
+    opacity: 1;
+    animation: mobileFadeIn 0.32s ease;
+  }
+
+  @keyframes mobileFadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .arch {
+    padding: 64px 0 64px;
+  }
+
+  .cta-final {
+    padding: 36px 0 72px;
   }
 }
 
 @media (max-width: 560px) {
-  .spec-matrix { grid-template-columns: 1fr; }
-  .spec-cell { border-right: none; border-bottom: 1px solid var(--line); }
-  .spec-cell:last-child { border-bottom: none; }
+  .container {
+    width: calc(100% - 28px);
+  }
+
+  .nav {
+    padding: 0 12px;
+  }
+
+  .nav__inner {
+    height: 50px;
+    padding: 0 7px 0 16px;
+  }
+
+  .nav__logo {
+    height: 18px;
+  }
+
+  .nav__cta {
+    height: 36px;
+    padding: 0 15px;
+    font-size: 0.76rem;
+  }
+
+  .hero {
+    padding: 98px 14px 44px;
+  }
+
+  .hero__subtitle {
+    margin-bottom: 24px;
+  }
+
+  .hero__actions {
+    width: 100%;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .hero__actions .btn {
+    width: 100%;
+    height: 48px;
+  }
+
+  .vst-unit__bezel {
+    padding: 5px;
+    border-radius: 16px;
+  }
+
+  .vst-unit__surface {
+    border-radius: 12px;
+  }
+
+  .showcase__viewport {
+    padding: 40px 14px 52px;
+  }
+
+  .tab-strip {
+    border-radius: 18px;
+    gap: 4px;
+  }
+
+  .tab-strip__btn {
+    height: 38px;
+    font-size: 0.7rem;
+    gap: 5px;
+  }
+
+  .mod-panel__title {
+    font-size: 1.8rem;
+  }
+
+  .mod-panel__desc {
+    font-size: 0.9rem;
+    margin-bottom: 20px;
+  }
+
+  .ab-player {
+    padding: 12px 12px;
+    border-radius: 18px;
+  }
+
+  .ab-player__top {
+    gap: 8px;
+  }
+
+  .ab-player__play {
+    width: 40px;
+    height: 40px;
+  }
+
+  .ab-switch__btn {
+    height: 32px;
+    padding: 0 11px;
+    font-size: 0.63rem;
+  }
+
+  .ab-player__time {
+    font-size: 0.65rem;
+  }
+
+  .spec-matrix {
+    grid-template-columns: 1fr;
+    border-radius: 22px;
+  }
+
+  .spec-cell {
+    padding: 26px 22px;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .spec-cell:last-child {
+    border-bottom: none;
+  }
+
+  .cta-final__inner {
+    padding: 48px 22px;
+    border-radius: 24px;
+  }
+
+  .cta-final .btn--lg {
+    width: 100%;
+    height: 52px;
+  }
 }

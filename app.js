@@ -1,8 +1,8 @@
 /* ============================================================================
-   SPECTA™ — Interactive Engine v2
+   SPECTA™ — Interactive Engine v3
    1. Native-Retina WebGL Animated Aurora + True 1:1 Physical-Pixel 24fps Grain
-   2. Lenis Smooth Scrolling + GSAP ScrollTrigger Pinned Showcase + Live Videos
-   3. Hardware-Grade Retina <canvas> Before / After A/B Waveform Decks
+   2. Unified Dual-Stream Synced BYPASSED / SPECTA Player (both tracks play simultaneously!)
+   3. Rock-Solid Pinned Showcase (zero video jump/tilt) + Lenis + GSAP ScrollTrigger
    ============================================================================ */
 
 (() => {
@@ -102,18 +102,15 @@
         }
       `;
 
-      // High-precision animated SPECTA aurora + true 1:1 physical-pixel 24fps film grain
       const fsSrc = `
         precision highp float;
         varying vec2 vUv;
         uniform float uTime;
         uniform vec2 uMouse;
-        uniform vec2 uRes;
         uniform vec3 uPrimary;
         uniform vec3 uMid;
         uniform vec3 uPale;
 
-        // High-quality non-repeating hash for razor-crisp cinema grain
         float hash12(vec2 p) {
           vec3 p3 = fract(vec3(p.xyx) * 0.1031);
           p3 += dot(p3, p3.yzx + 33.33);
@@ -146,12 +143,10 @@
           float t = uTime;
           vec2 m = uMouse * 0.04;
 
-          // Rich, unmistakably alive fluid domain warp
           vec2 wuv = uv;
           wuv.x += 0.075 * sin(uv.y * 4.2 + t * 0.55) + 0.032 * cos(uv.x * 3.1 - t * 0.38);
           wuv.y += 0.075 * cos(uv.x * 3.8 - t * 0.48) + 0.032 * sin(uv.y * 2.9 + t * 0.42);
 
-          // 5 sweeping Lissajous-drifting elliptical clouds with breathing angles & scale
           float f = 0.0;
           f += blob(
             wuv,
@@ -192,19 +187,15 @@
           float intensity = clamp((1.0 - exp(-f * 1.06)) * 0.94, 0.0, 1.0);
           vec3 col = mapGrad(intensity);
 
-          // Deep velvety obsidian vignette
           vec2 vc = (uv - 0.5) * 2.0;
           float vig = 1.0 - 0.28 * clamp(dot(vc * vec2(0.76, 0.92), vc * vec2(0.76, 0.92)) - 0.28, 0.0, 1.0);
           col *= vig;
 
-          // TRUE 1:1 native-pixel high-quality 24fps monochrome 35mm cinema grain (zero SVG tiling!)
           float grainFrame = floor(t * 24.0);
           vec2 gCoord = gl_FragCoord.xy + vec2(fract(grainFrame * 0.173) * 191.0, fract(grainFrame * 0.291) * 317.0);
-          // Triangular distribution (sum of 2 uniform hashes) = authentic photographic Gaussian-like fine grain
           float g1 = hash12(gCoord);
           float g2 = hash12(gCoord + 17.31);
           float grain = (g1 + g2 - 1.0);
-          // Slightly stronger in midtones/shadows, crisp and ultra-fine (~3.2% peak)
           col += vec3(grain * 0.032);
 
           gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
@@ -245,7 +236,6 @@
       this.gl = gl;
       this.uTime = gl.getUniformLocation(prog, 'uTime');
       this.uMouse = gl.getUniformLocation(prog, 'uMouse');
-      this.uRes = gl.getUniformLocation(prog, 'uRes');
       this.uPrimary = gl.getUniformLocation(prog, 'uPrimary');
       this.uMid = gl.getUniformLocation(prog, 'uMid');
       this.uPale = gl.getUniformLocation(prog, 'uPale');
@@ -253,7 +243,6 @@
     }
 
     resize() {
-      // Full native Retina resolution (capped at 2x DPR) so physical-pixel grain is razor sharp!
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.canvas.width = Math.max(320, Math.floor(window.innerWidth * dpr));
       this.canvas.height = Math.max(200, Math.floor(window.innerHeight * dpr));
@@ -277,7 +266,6 @@
         const gl = this.gl;
         gl.uniform1f(this.uTime, t);
         gl.uniform2f(this.uMouse, this.smoothMouse.x, this.smoothMouse.y);
-        gl.uniform2f(this.uRes, this.canvas.width, this.canvas.height);
         gl.uniform3f(this.uPrimary, this.curP[0] / 255, this.curP[1] / 255, this.curP[2] / 255);
         gl.uniform3f(this.uMid, this.curM[0] / 255, this.curM[1] / 255, this.curM[2] / 255);
         gl.uniform3f(this.uPale, this.curL[0] / 255, this.curL[1] / 255, this.curL[2] / 255);
@@ -322,74 +310,74 @@
   }
 
   // ==========================================================================
-  // 2. HARDWARE-GRADE RETINA <canvas> BEFORE / AFTER A/B DECKS
+  // 2. UNIFIED DUAL-STREAM SYNCED BYPASSED / SPECTA A/B PLAYER
+  //    Both DRY and WET run simultaneously at the exact same position!
+  //    Toggling BYPASSED <-> SPECTA crossfades gain instantaneously (12ms).
   // ==========================================================================
-  class SpectaHardwareDecks {
+  class SpectaDualSyncPlayers {
     constructor() {
       this.players = [];
-      this.activePlayer = null;
+      this.active = null;
       this.audioCtx = null;
-      this.synthNodes = null;
+      this.synthRig = null;
       this.rafId = null;
 
-      this.initDecks();
-      window.addEventListener('resize', () => this.resizeAllCanvases());
+      this.initPlayers();
+      window.addEventListener('resize', () => this.resizeAll());
     }
 
-    buildAcousticPeaks(seedStart, role, group, count = 112) {
+    buildPeaks(seedStart, mode, modId, count = 104) {
       const peaks = new Float32Array(count);
       let s = seedStart * 7919 + 104729;
       const rnd = () => {
         s = (s * 16807) % 2147483647;
         return (s - 1) / 2147483646;
       };
-
-      // Realistic multi-transient DAW clip silhouette
       for (let i = 0; i < count; i++) {
         const u = i / (count - 1);
-        const macro = Math.sin(u * Math.PI) * 0.55 + 0.45;
+        const macro = Math.sin(u * Math.PI) * 0.52 + 0.48;
         const beat = Math.pow(Math.abs(Math.sin(u * Math.PI * 8.0)), 0.55);
-        let amp = (0.16 + 0.58 * beat * macro) * (0.65 + 0.55 * rnd());
+        let amp = (0.16 + 0.56 * beat * macro) * (0.68 + 0.52 * rnd());
 
-        if (role === 'after') {
-          if (group === 'gate') {
-            amp = (i % 14 < 3) ? clamp(amp * 1.45, 0.45, 0.96) : 0.06 + rnd() * 0.08;
-          } else if (group === 'comp') {
-            amp = clamp(0.42 + amp * 0.52, 0.42, 0.88);
-          } else if (group === 'enc') {
-            amp = Math.round(amp * 5.0) / 5.0;
-          } else if (group === 'phase') {
-            amp = clamp(0.32 + 0.48 * Math.sin(u * Math.PI * 3.0) * 0.5 + 0.25 * rnd(), 0.24, 0.86);
-          } else if (group === 'shift') {
-            amp = clamp(amp * (0.85 + 0.35 * Math.sin(u * 22.0)), 0.14, 0.96);
-          }
+        if (mode === 'wet') {
+          if (modId === 'gate') amp = (i % 13 < 3) ? clamp(amp * 1.45, 0.45, 0.96) : 0.06 + rnd() * 0.08;
+          else if (modId === 'comp') amp = clamp(0.42 + amp * 0.5, 0.42, 0.88);
+          else if (modId === 'enc') amp = Math.round(amp * 5.0) / 5.0;
+          else if (modId === 'phase') amp = clamp(0.32 + 0.46 * Math.sin(u * Math.PI * 3.0) * 0.5 + 0.24 * rnd(), 0.24, 0.86);
+          else if (modId === 'shift') amp = clamp(amp * (0.85 + 0.34 * Math.sin(u * 22.0)), 0.14, 0.96);
         }
-        peaks[i] = clamp(amp, 0.07, 0.96);
+        peaks[i] = clamp(amp, 0.07, 0.95);
       }
       return peaks;
     }
 
-    initDecks() {
-      const rows = document.querySelectorAll('.ab-row');
-      rows.forEach((row, idx) => {
-        const toggleBtn = row.querySelector('.ab-row__toggle');
-        const canvas = row.querySelector('.ab-row__canvas');
-        const timeEl = row.querySelector('.ab-row__time');
-        const role = row.dataset.role;
-        const audioUrl = row.dataset.audio;
-        const group = row.closest('.ab-deck')?.dataset.abGroup || 'warp';
-        const mod = MODULES.find((m) => m.id === group) || MODULES[0];
+    initPlayers() {
+      document.querySelectorAll('.ab-player').forEach((el, idx) => {
+        const modId = el.dataset.module || 'warp';
+        const mod = MODULES.find((m) => m.id === modId) || MODULES[0];
+        const playBtn = el.querySelector('.ab-player__play');
+        const dryBtn = el.querySelector('.ab-switch__btn[data-mode="dry"]');
+        const wetBtn = el.querySelector('.ab-switch__btn[data-mode="wet"]');
+        const canvas = el.querySelector('.ab-player__wave');
+        const timeEl = el.querySelector('.ab-player__time');
 
-        const audioEl = new Audio();
-        audioEl.preload = 'none';
-        audioEl.loop = true;
+        const dryAudio = new Audio();
+        const wetAudio = new Audio();
+        dryAudio.preload = 'none';
+        wetAudio.preload = 'none';
+        dryAudio.loop = true;
+        wetAudio.loop = true;
 
         const p = {
-          row, toggleBtn, canvas, timeEl,
+          el, modId, mod, playBtn, dryBtn, wetBtn, canvas, timeEl,
           ctx: canvas.getContext('2d'),
-          role, audioUrl, group, mod, audioEl,
-          peaks: this.buildAcousticPeaks(idx + 1, role, group, 112),
-          hasRealFile: null,
+          dryUrl: el.dataset.audioDry,
+          wetUrl: el.dataset.audioWet,
+          dryAudio, wetAudio,
+          dryPeaks: this.buildPeaks(idx * 2 + 1, 'dry', modId),
+          wetPeaks: this.buildPeaks(idx * 2 + 1, 'wet', modId),
+          mode: 'wet', // starts on SPECTA
+          hasRealFiles: null,
           duration: 8.0,
           progress: 0,
           hoverFrac: -1,
@@ -397,11 +385,13 @@
           synthStartAt: 0,
         };
 
-        toggleBtn.addEventListener('click', () => this.toggle(p));
+        playBtn.addEventListener('click', () => this.togglePlay(p));
+        dryBtn.addEventListener('click', () => this.setMode(p, 'dry'));
+        wetBtn.addEventListener('click', () => this.setMode(p, 'wet'));
 
         canvas.addEventListener('pointermove', (e) => {
-          const rect = canvas.getBoundingClientRect();
-          p.hoverFrac = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+          const r = canvas.getBoundingClientRect();
+          p.hoverFrac = clamp((e.clientX - r.left) / r.width, 0, 1);
           this.drawWave(p);
         });
         canvas.addEventListener('pointerleave', () => {
@@ -409,23 +399,23 @@
           this.drawWave(p);
         });
         canvas.addEventListener('click', (e) => {
-          const rect = canvas.getBoundingClientRect();
-          const frac = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+          const r = canvas.getBoundingClientRect();
+          const frac = clamp((e.clientX - r.left) / r.width, 0, 1);
           this.seek(p, frac);
         });
 
         this.players.push(p);
       });
 
-      this.resizeAllCanvases();
+      this.resizeAll();
     }
 
-    resizeAllCanvases() {
+    resizeAll() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.players.forEach((p) => {
-        const rect = p.canvas.getBoundingClientRect();
-        const w = Math.max(120, Math.floor(rect.width));
-        const h = Math.max(28, Math.floor(rect.height));
+        const r = p.canvas.getBoundingClientRect();
+        const w = Math.max(140, Math.floor(r.width));
+        const h = Math.max(36, Math.floor(r.height));
         p.canvas.width = w * dpr;
         p.canvas.height = h * dpr;
         p.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -443,86 +433,120 @@
 
     drawWave(p) {
       const ctx = p.ctx;
-      const w = p.drawW || 200;
-      const h = p.drawH || 36;
+      const w = p.drawW || 260;
+      const h = p.drawH || 44;
       const midY = h * 0.5;
-      const padX = 2;
+      const padX = 12;
       const innerW = w - padX * 2;
-      const n = p.peaks.length;
+      const peaks = p.mode === 'wet' ? p.wetPeaks : p.dryPeaks;
+      const n = peaks.length;
       const step = innerW / n;
 
       ctx.clearRect(0, 0, w, h);
 
-      // Subtle 1px center zero-crossing hairline
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
       ctx.fillRect(padX, Math.round(midY), innerW, 1);
 
-      const isPlaying = this.activePlayer === p;
+      const isPlaying = this.active === p;
       const headX = padX + p.progress * innerW;
 
-      const activeCol = p.role === 'after' ? p.mod.midHex : '#F2F5FC';
-      const unplayedCol = p.role === 'after'
-        ? `rgba(${p.mod.primary[0]}, ${p.mod.primary[1]}, ${p.mod.primary[2]}, 0.34)`
-        : 'rgba(255, 255, 255, 0.22)';
+      const activeCol = p.mode === 'wet' ? p.mod.midHex : '#F2F5FC';
+      const idleCol = p.mode === 'wet'
+        ? `rgba(${p.mod.primary[0]}, ${p.mod.primary[1]}, ${p.mod.primary[2]}, 0.38)`
+        : 'rgba(255, 255, 255, 0.24)';
 
-      // Draw 112 razor-sharp 1px vertical acoustic needles
       for (let i = 0; i < n; i++) {
         const x = Math.round(padX + i * step) + 0.5;
-        const amp = p.peaks[i];
-        const barH = Math.max(2, amp * (h * 0.78));
+        const barH = Math.max(3, peaks[i] * (h * 0.72));
         const passed = p.progress > 0.001 && (padX + i * step) <= headX;
-
-        ctx.fillStyle = passed ? activeCol : unplayedCol;
-        ctx.fillRect(x, midY - barH * 0.5, 1, barH);
+        ctx.fillStyle = passed ? activeCol : idleCol;
+        ctx.fillRect(x, midY - barH * 0.5, 1.5, barH);
       }
 
-      // Hover scrub hairline
       if (p.hoverFrac >= 0) {
         const hx = Math.round(padX + p.hoverFrac * innerW) + 0.5;
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
-        ctx.fillRect(hx, 3, 1, h - 6);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.fillRect(hx, 6, 1, h - 12);
       }
 
-      // Razor-crisp active playhead needle
       if (p.progress > 0.001 || isPlaying) {
         const px = Math.round(headX) + 0.5;
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(px, 2, 1, h - 4);
+        ctx.fillRect(px, 5, 1.5, h - 10);
       }
 
       p.timeEl.textContent = this.formatTime(p.progress * p.duration);
     }
 
-    async probeAudio(p) {
-      if (p.hasRealFile !== null) return p.hasRealFile;
+    async probeRealFiles(p) {
+      if (p.hasRealFiles !== null) return p.hasRealFiles;
       try {
-        const res = await fetch(p.audioUrl, { method: 'HEAD' });
-        if (res.ok) {
-          p.hasRealFile = true;
-          p.audioEl.src = p.audioUrl;
+        const [rDry, rWet] = await Promise.all([
+          fetch(p.dryUrl, { method: 'HEAD' }),
+          fetch(p.wetUrl, { method: 'HEAD' }),
+        ]);
+        if (rDry.ok && rWet.ok) {
+          p.hasRealFiles = true;
+          p.dryAudio.src = p.dryUrl;
+          p.wetAudio.src = p.wetUrl;
           return true;
         }
       } catch (_) {}
-      p.hasRealFile = false;
+      p.hasRealFiles = false;
       return false;
     }
 
-    stopSynth() {
-      if (!this.synthNodes) return;
-      try {
-        const { ctx, master, oscs, lfo, timer } = this.synthNodes;
-        if (timer) clearInterval(timer);
-        master.gain.cancelScheduledValues(ctx.currentTime);
-        master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.04);
-        setTimeout(() => {
-          oscs.forEach((o) => { try { o.stop(); } catch (_) {} });
-          if (lfo) { try { lfo.stop(); } catch (_) {} }
-        }, 160);
-      } catch (_) {}
-      this.synthNodes = null;
+    applyLiveMute(p) {
+      const isWet = p.mode === 'wet';
+      // 1. Real dual HTMLAudioElement lockstep volume switch
+      if (p.hasRealFiles) {
+        p.dryAudio.muted = isWet;
+        p.wetAudio.muted = !isWet;
+        // Keep tight phase sync between the two tracks
+        if (Math.abs(p.dryAudio.currentTime - p.wetAudio.currentTime) > 0.04) {
+          if (isWet) p.wetAudio.currentTime = p.dryAudio.currentTime;
+          else p.dryAudio.currentTime = p.wetAudio.currentTime;
+        }
+      }
+      // 2. Built-in dual-bus Web Audio preview (instant 12ms crossfade, zero click!)
+      if (this.synthRig && this.active === p) {
+        const { ctx, dryGain, wetGain } = this.synthRig;
+        const now = ctx.currentTime;
+        dryGain.gain.cancelScheduledValues(now);
+        wetGain.gain.cancelScheduledValues(now);
+        dryGain.gain.setTargetAtTime(isWet ? 0.0001 : 0.09, now, 0.012);
+        wetGain.gain.setTargetAtTime(isWet ? 0.10 : 0.0001, now, 0.012);
+      }
     }
 
-    startSynthPreview(p) {
+    setMode(p, mode) {
+      p.mode = mode;
+      p.dryBtn.classList.toggle('is-active', mode === 'dry');
+      p.wetBtn.classList.toggle('is-active', mode === 'wet');
+      if (this.active === p) {
+        this.applyLiveMute(p);
+      }
+      this.drawWave(p);
+    }
+
+    stopSynth() {
+      if (!this.synthRig) return;
+      try {
+        const { ctx, dryGain, wetGain, oscs, lfos, timer } = this.synthRig;
+        if (timer) clearInterval(timer);
+        const now = ctx.currentTime;
+        dryGain.gain.setTargetAtTime(0.0001, now, 0.03);
+        wetGain.gain.setTargetAtTime(0.0001, now, 0.03);
+        setTimeout(() => {
+          oscs.forEach((o) => { try { o.stop(); } catch (_) {} });
+          lfos.forEach((o) => { try { o.stop(); } catch (_) {} });
+        }, 140);
+      } catch (_) {}
+      this.synthRig = null;
+    }
+
+    // Launches BOTH Dry and Wet synth buses simultaneously so switching BYPASSED/SPECTA is 100% locked in time!
+    startDualSynth(p) {
       this.stopSynth();
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
@@ -530,43 +554,67 @@
       const ctx = this.audioCtx;
       if (ctx.state === 'suspended') ctx.resume();
 
-      const master = ctx.createGain();
-      master.gain.setValueAtTime(0.001, ctx.currentTime);
-      master.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.12);
+      const oscs = [];
+      const lfos = [];
 
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = p.role === 'before' ? 1350 : 2700;
-      filter.Q.value = p.role === 'before' ? 1.0 : 4.0;
-      filter.connect(master);
-      master.connect(ctx.destination);
+      // --- DRY BUS (Bypassed) ---
+      const dryGain = ctx.createGain();
+      dryGain.gain.value = p.mode === 'dry' ? 0.09 : 0.0001;
+      const dryFilter = ctx.createBiquadFilter();
+      dryFilter.type = 'lowpass';
+      dryFilter.frequency.value = 1350;
+      dryFilter.connect(dryGain);
+      dryGain.connect(ctx.destination);
 
-      let freqs = [130.81, 196.0, 246.94, 293.66];
-      let waveType = 'triangle';
-      let lfoRate = 0.55;
-      let lfoDepth = 200;
+      [130.81, 196.0, 246.94, 293.66].forEach((f) => {
+        const o = ctx.createOscillator();
+        o.type = 'triangle';
+        o.frequency.value = f;
+        const g = ctx.createGain();
+        g.gain.value = 0.055;
+        o.connect(g);
+        g.connect(dryFilter);
+        o.start();
+        oscs.push(o);
+      });
 
-      if (p.role === 'after') {
-        switch (p.group) {
-          case 'warp':  freqs = [130.81, 261.63, 392.0, 587.33]; waveType = 'sawtooth'; lfoRate = 2.4; lfoDepth = 1100; break;
-          case 'phase': freqs = [196.0, 293.66, 440.0, 659.25];  waveType = 'sine';     lfoRate = 0.35; lfoDepth = 600; break;
-          case 'gate':  freqs = [130.81, 196.0, 329.63, 523.25]; waveType = 'sawtooth'; lfoRate = 6.0; lfoDepth = 1500; break;
-          case 'comp':  freqs = [130.81, 196.0, 246.94, 392.0];  waveType = 'sawtooth'; lfoRate = 1.2; lfoDepth = 450; break;
-          case 'enc':   freqs = [146.83, 293.66, 466.16, 880.0]; waveType = 'square';   lfoRate = 9.0; lfoDepth = 1800; break;
-          case 'shift': freqs = [130.81, 392.0, 523.25, 1046.5]; waveType = 'triangle'; lfoRate = 1.5; lfoDepth = 900; break;
-        }
+      // --- WET BUS (SPECTA Module Character) ---
+      const wetGain = ctx.createGain();
+      wetGain.gain.value = p.mode === 'wet' ? 0.10 : 0.0001;
+      const wetGateGain = ctx.createGain();
+      wetGateGain.gain.value = 1.0;
+
+      const wetFilter = ctx.createBiquadFilter();
+      wetFilter.type = 'lowpass';
+      wetFilter.frequency.value = 2600;
+      wetFilter.Q.value = 4.0;
+      wetFilter.connect(wetGateGain);
+      wetGateGain.connect(wetGain);
+      wetGain.connect(ctx.destination);
+
+      let freqs = [130.81, 261.63, 392.0, 587.33];
+      let waveType = 'sawtooth';
+      let lfoRate = 2.4;
+      let lfoDepth = 1100;
+
+      switch (p.modId) {
+        case 'phase': freqs = [196.0, 293.66, 440.0, 659.25];  waveType = 'sine';     lfoRate = 0.35; lfoDepth = 600; break;
+        case 'gate':  freqs = [130.81, 196.0, 329.63, 523.25]; waveType = 'sawtooth'; lfoRate = 6.0;  lfoDepth = 1500; break;
+        case 'comp':  freqs = [130.81, 196.0, 246.94, 392.0];  waveType = 'sawtooth'; lfoRate = 1.2;  lfoDepth = 480; break;
+        case 'enc':   freqs = [146.83, 293.66, 466.16, 880.0]; waveType = 'square';   lfoRate = 9.0;  lfoDepth = 1800; break;
+        case 'shift': freqs = [130.81, 392.0, 523.25, 1046.5]; waveType = 'triangle'; lfoRate = 1.5;  lfoDepth = 920; break;
       }
 
-      const oscs = freqs.map((f, idx) => {
-        const osc = ctx.createOscillator();
-        osc.type = waveType;
-        osc.frequency.value = f * (p.role === 'after' ? (1 + idx * 0.002) : 1);
+      freqs.forEach((f, idx) => {
+        const o = ctx.createOscillator();
+        o.type = waveType;
+        o.frequency.value = f * (1 + idx * 0.002);
         const g = ctx.createGain();
-        g.gain.value = (0.2 / freqs.length) * (p.role === 'after' ? 1.2 : 1.0);
-        osc.connect(g);
-        g.connect(filter);
-        osc.start();
-        return osc;
+        g.gain.value = 0.06;
+        o.connect(g);
+        g.connect(wetFilter);
+        o.start();
+        oscs.push(o);
       });
 
       const lfo = ctx.createOscillator();
@@ -574,32 +622,36 @@
       lfo.frequency.value = lfoRate;
       lfoGain.gain.value = lfoDepth;
       lfo.connect(lfoGain);
-      lfoGain.connect(filter.frequency);
+      lfoGain.connect(wetFilter.frequency);
       lfo.start();
+      lfos.push(lfo);
 
       let timer = null;
-      if (p.role === 'after' && p.group === 'gate') {
+      if (p.modId === 'gate') {
         let on = true;
         timer = setInterval(() => {
           on = !on;
-          master.gain.setTargetAtTime(on ? 0.1 : 0.012, ctx.currentTime, 0.02);
+          wetGateGain.gain.setTargetAtTime(on ? 1.0 : 0.1, ctx.currentTime, 0.018);
         }, 210);
       }
 
-      this.synthNodes = { ctx, master, oscs, lfo, timer };
+      this.synthRig = { ctx, dryGain, wetGain, oscs, lfos, timer };
     }
 
     stopAll(resetProgress = false) {
-      if (this.activePlayer) {
-        const prev = this.activePlayer;
-        prev.row.classList.remove('is-playing');
-        if (prev.hasRealFile) prev.audioEl.pause();
+      if (this.active) {
+        const prev = this.active;
+        prev.el.classList.remove('is-playing');
+        if (prev.hasRealFiles) {
+          prev.dryAudio.pause();
+          prev.wetAudio.pause();
+        }
         this.stopSynth();
         if (resetProgress) {
           prev.progress = 0;
           prev.synthOffset = 0;
         }
-        this.activePlayer = null;
+        this.active = null;
         this.drawWave(prev);
       }
       if (this.rafId) {
@@ -608,38 +660,28 @@
       }
     }
 
-    async toggle(p) {
-      if (this.activePlayer === p) {
+    async togglePlay(p) {
+      if (this.active === p) {
         this.stopAll(false);
         return;
       }
 
-      let carryFrac = p.progress;
-      if (this.activePlayer && this.activePlayer.group === p.group) {
-        carryFrac = this.activePlayer.progress;
-      }
       this.stopAll(false);
-
-      const isReal = await this.probeAudio(p);
-      this.activePlayer = p;
-      p.row.classList.add('is-playing');
+      const isReal = await this.probeRealFiles(p);
+      this.active = p;
+      p.el.classList.add('is-playing');
 
       if (isReal) {
-        p.audioEl.addEventListener('loadedmetadata', () => {
-          if (isFinite(p.audioEl.duration) && p.audioEl.duration > 0) {
-            p.duration = p.audioEl.duration;
-            p.audioEl.currentTime = carryFrac * p.duration;
-          }
-        }, { once: true });
-        if (isFinite(p.audioEl.duration) && p.audioEl.duration > 0) {
-          p.duration = p.audioEl.duration;
-          p.audioEl.currentTime = carryFrac * p.duration;
-        }
-        p.audioEl.play().catch(() => {});
+        const startPos = p.progress * p.duration;
+        p.dryAudio.currentTime = startPos;
+        p.wetAudio.currentTime = startPos;
+        this.applyLiveMute(p);
+        // Start BOTH tracks simultaneously!
+        Promise.all([p.dryAudio.play(), p.wetAudio.play()]).catch(() => {});
       } else {
-        p.synthOffset = carryFrac * p.duration;
+        p.synthOffset = p.progress * p.duration;
         p.synthStartAt = performance.now();
-        this.startSynthPreview(p);
+        this.startDualSynth(p);
       }
 
       this.tick();
@@ -647,8 +689,11 @@
 
     seek(p, frac) {
       p.progress = frac;
-      if (p.hasRealFile && isFinite(p.audioEl.duration) && p.audioEl.duration > 0) {
-        p.audioEl.currentTime = frac * p.audioEl.duration;
+      if (p.hasRealFiles && isFinite(p.dryAudio.duration) && p.dryAudio.duration > 0) {
+        p.duration = p.dryAudio.duration;
+        const t = frac * p.duration;
+        p.dryAudio.currentTime = t;
+        p.wetAudio.currentTime = t;
       } else {
         p.synthOffset = frac * p.duration;
         p.synthStartAt = performance.now();
@@ -657,12 +702,12 @@
     }
 
     tick() {
-      const p = this.activePlayer;
+      const p = this.active;
       if (!p) return;
       let frac = 0;
-      if (p.hasRealFile && isFinite(p.audioEl.duration) && p.audioEl.duration > 0) {
-        p.duration = p.audioEl.duration;
-        frac = (p.audioEl.currentTime % p.duration) / p.duration;
+      if (p.hasRealFiles && isFinite(p.dryAudio.duration) && p.dryAudio.duration > 0) {
+        p.duration = p.dryAudio.duration;
+        frac = (p.dryAudio.currentTime % p.duration) / p.duration;
       } else {
         const elapsed = (performance.now() - p.synthStartAt) * 0.001;
         frac = ((p.synthOffset + elapsed) % p.duration) / p.duration;
@@ -673,10 +718,10 @@
     }
   }
 
-  const decks = new SpectaHardwareDecks();
+  const players = new SpectaDualSyncPlayers();
 
   // ==========================================================================
-  // 3. LENIS SMOOTH SCROLL + GSAP PINNED SHOWCASE + LIVE VIDEO ORCHESTRATION
+  // 3. LENIS SMOOTH SCROLL + ROCK-SOLID GSAP PINNED SHOWCASE
   // ==========================================================================
   const hasGSAP = typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined';
   const hasLenis = typeof window.Lenis !== 'undefined';
@@ -684,7 +729,7 @@
   let lenis = null;
   if (hasLenis) {
     lenis = new window.Lenis({
-      duration: 1.22,
+      duration: 1.2,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       wheelMultiplier: 0.92,
@@ -718,7 +763,6 @@
   const stageVideos = Array.from(document.querySelectorAll('.stage-video'));
   const modPanels = Array.from(document.querySelectorAll('.mod-panel'));
   const progressBar = document.getElementById('showcase-progress');
-  const stageChassis = document.getElementById('stage-chassis');
 
   let currentModuleIdx = 0;
 
@@ -738,7 +782,7 @@
     idx = clamp(idx, 0, MODULES.length - 1);
     const changed = idx !== currentModuleIdx;
     if (changed) {
-      decks.stopAll(false);
+      players.stopAll(false);
       currentModuleIdx = idx;
     }
 
@@ -747,8 +791,7 @@
     syncActiveVideo(idx);
 
     if (changed) {
-      // Ensure newly revealed deck canvases are freshly sized & crisp
-      requestAnimationFrame(() => decks.resizeAllCanvases());
+      requestAnimationFrame(() => players.resizeAll());
     }
 
     const mod = MODULES[idx];
@@ -768,7 +811,7 @@
     const activeIdx = Math.min(total - 1, Math.floor(progress * total));
     activateModule(activeIdx, false);
 
-    // Smooth continuous aurora color morph across all 6 modules
+    // Smooth continuous aurora color morph across all 6 modules — ZERO jumping on the video frame!
     const scaled = progress * (total - 1);
     const i0 = Math.floor(scaled);
     const i1 = Math.min(total - 1, i0 + 1);
@@ -782,13 +825,6 @@
       lerpRGB(m0.mid, m1.mid, smoothFrac),
       lerpRGB(m0.pale, m1.pale, smoothFrac)
     );
-
-    if (stageChassis) {
-      const localPhase = (progress * total) % 1;
-      const tiltY = (localPhase - 0.5) * -2.6;
-      const tiltX = Math.sin(localPhase * Math.PI) * 1.1;
-      stageChassis.style.transform = `perspective(1400px) rotateY(${tiltY.toFixed(2)}deg) rotateX(${tiltX.toFixed(2)}deg)`;
-    }
   }
 
   let showcaseTrigger = null;
@@ -798,7 +834,7 @@
     const gsap = window.gsap;
     const ScrollTrigger = window.ScrollTrigger;
 
-    gsap.from('.hero__eyebrow, .hero__title, .hero__subtitle, .hero__actions', {
+    gsap.from('.hero__title, .hero__subtitle, .hero__actions', {
       y: 22,
       opacity: 0,
       duration: 0.85,
@@ -806,20 +842,6 @@
       ease: 'power3.out',
       clearProps: 'transform',
     });
-
-    gsap.fromTo('#hero-chassis',
-      { rotateX: 8, y: 18, scale: 0.96 },
-      {
-        rotateX: 0, y: 0, scale: 1,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: '#hero',
-          start: 'top top',
-          end: 'bottom 55%',
-          scrub: 0.4,
-        },
-      }
-    );
 
     const mm = gsap.matchMedia();
     mm.add('(min-width: 981px)', () => {
@@ -901,27 +923,6 @@
   tabBtns.forEach((btn) => {
     btn.addEventListener('click', () => jumpToModule(Number(btn.dataset.moduleTab)));
   });
-
-  document.querySelectorAll('[data-jump-module]').forEach((btn) => {
-    btn.addEventListener('click', () => jumpToModule(Number(btn.dataset.jumpModule)));
-  });
-
-  // Subtle Hero Frame Mouse Tilt
-  const heroBezel = document.querySelector('#hero-chassis .vst-unit__bezel');
-  const heroSection = document.getElementById('hero');
-  if (heroBezel && heroSection && hasGSAP) {
-    const qRotX = window.gsap.quickTo(heroBezel, 'rotateX', { duration: 0.65, ease: 'power3.out' });
-    const qRotY = window.gsap.quickTo(heroBezel, 'rotateY', { duration: 0.65, ease: 'power3.out' });
-    heroSection.addEventListener('pointermove', (e) => {
-      if (window.innerWidth < 981) return;
-      qRotX((e.clientY / window.innerHeight - 0.5) * -3.8);
-      qRotY((e.clientX / window.innerWidth - 0.5) * 4.4);
-    }, { passive: true });
-    heroSection.addEventListener('pointerleave', () => {
-      qRotX(0);
-      qRotY(0);
-    }, { passive: true });
-  }
 
   setupScrollAnimations();
   syncActiveVideo(0);

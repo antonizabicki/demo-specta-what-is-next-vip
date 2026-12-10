@@ -62,30 +62,26 @@
         </div>
       </div>
 
-      <!-- Hero Live Looping SPECTA VST Video + Clickable Module Tabs Right On The Plugin! -->
+      <!-- Hero Interactive Live VST: Click any tab directly on the plugin to switch views in place! -->
       <div class="hero__stage" id="hero-stage">
         <div class="vst-unit vst-unit--hero" id="hero-chassis">
-          <div class="vst-unit__bezel">
-            <div class="vst-unit__surface">
-              <video
-                class="vst-unit__video"
-                src="assets/video/hero_warp.mp4"
-                poster="assets/ui/hero_warp.webp"
-                autoplay
-                muted
-                loop
-                playsinline
-                preload="auto"
-                disablepictureinpicture
-              ></video>
-              <!-- Interactive Clickable Plugin Tabs Overlay -->
-              <div class="vst-hotspots" data-hotspots="hero" aria-label="Click any module tab on the plugin">
-                <button type="button" class="vst-hotspot" data-plugin-tab="0" title="Open WARP Module"  aria-label="Open WARP Module"  style="--c:#2E5BFF; left:13.43%; top:2.26%; width:10.58%; height:6.87%"></button>
-                <button type="button" class="vst-hotspot" data-plugin-tab="1" title="Open PHASE Module" aria-label="Open PHASE Module" style="--c:#16C969; left:24.68%; top:2.26%; width:10.63%; height:6.87%"></button>
-                <button type="button" class="vst-hotspot" data-plugin-tab="2" title="Open GATE Module"  aria-label="Open GATE Module"  style="--c:#FF5919; left:35.98%; top:2.26%; width:10.58%; height:6.87%"></button>
-                <button type="button" class="vst-hotspot" data-plugin-tab="3" title="Open COMP Module"  aria-label="Open COMP Module"  style="--c:#FF2238; left:47.23%; top:2.26%; width:10.63%; height:6.87%"></button>
-                <button type="button" class="vst-hotspot" data-plugin-tab="4" title="Open ENC Module"   aria-label="Open ENC Module"   style="--c:#F5C400; left:58.53%; top:2.26%; width:10.58%; height:6.87%"></button>
-                <button type="button" class="vst-hotspot" data-plugin-tab="5" title="Open SHIFT Module" aria-label="Open SHIFT Module" style="--c:#9B4DFF; left:69.78%; top:2.26%; width:10.63%; height:6.87%"></button>
+          <div class="vst-unit__bezel vst-unit__bezel--stack">
+            <div class="vst-unit__surface vst-unit__surface--stack">
+              <video class="hero-video is-active" data-hero-screen="0" src="assets/video/hero_warp.mp4" poster="assets/ui/hero_warp.webp" autoplay muted loop playsinline preload="auto" disablepictureinpicture></video>
+              <video class="hero-video"           data-hero-screen="1" src="assets/video/mod_phase.mp4" poster="assets/ui/mod_phase.webp" muted loop playsinline preload="metadata" disablepictureinpicture></video>
+              <video class="hero-video"           data-hero-screen="2" src="assets/video/mod_gate.mp4"  poster="assets/ui/mod_gate.webp"  muted loop playsinline preload="metadata" disablepictureinpicture></video>
+              <video class="hero-video"           data-hero-screen="3" src="assets/video/mod_comp.mp4"  poster="assets/ui/mod_comp.webp"  muted loop playsinline preload="metadata" disablepictureinpicture></video>
+              <video class="hero-video"           data-hero-screen="4" src="assets/video/mod_enc.mp4"   poster="assets/ui/mod_enc.webp"   muted loop playsinline preload="metadata" disablepictureinpicture></video>
+              <video class="hero-video"           data-hero-screen="5" src="assets/video/mod_shift.mp4" poster="assets/ui/mod_shift.webp" muted loop playsinline preload="metadata" disablepictureinpicture></video>
+
+              <!-- Interactive Clickable Plugin Tabs (switches live Hero VST view in place!) -->
+              <div class="vst-hotspots" id="hero-hotspots" data-hotspots="hero" aria-label="Switch SPECTA module inside plugin">
+                <button type="button" class="vst-hotspot is-active" data-hero-tab="0" title="WARP"  aria-label="Preview WARP"  style="--c:#2E5BFF"></button>
+                <button type="button" class="vst-hotspot"           data-hero-tab="1" title="PHASE" aria-label="Preview PHASE" style="--c:#16C969"></button>
+                <button type="button" class="vst-hotspot"           data-hero-tab="2" title="GATE"  aria-label="Preview GATE"  style="--c:#FF5919"></button>
+                <button type="button" class="vst-hotspot"           data-hero-tab="3" title="COMP"  aria-label="Preview COMP"  style="--c:#FF2238"></button>
+                <button type="button" class="vst-hotspot"           data-hero-tab="4" title="ENC"   aria-label="Preview ENC"   style="--c:#F5C400"></button>
+                <button type="button" class="vst-hotspot"           data-hero-tab="5" title="SHIFT" aria-label="Preview SHIFT" style="--c:#9B4DFF"></button>
               </div>
             </div>
           </div>

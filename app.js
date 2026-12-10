@@ -791,20 +791,60 @@
   const stageVideos = Array.from(document.querySelectorAll('.stage-video'));
   const modPanels = Array.from(document.querySelectorAll('.mod-panel'));
   const stageHotspots = Array.from(document.querySelectorAll('#stage-hotspots .vst-hotspot'));
+  const heroVideos = Array.from(document.querySelectorAll('.hero-video'));
+  const heroHotspots = Array.from(document.querySelectorAll('#hero-hotspots .vst-hotspot'));
   const progressBar = document.getElementById('showcase-progress');
 
+  // Hero uses hero_warp.mp4 (WIDE 1929x1150) for index 0, and mod_*.mp4 for indices 1..5
+  const HERO_RECTS = [
+    PILL_RECTS_WIDE, // 0: hero_warp.mp4
+    PILL_RECTS_STD,  // 1: mod_phase.mp4
+    PILL_RECTS_STD,  // 2: mod_gate.mp4
+    PILL_RECTS_WIDE, // 3: mod_comp.mp4
+    PILL_RECTS_WIDE, // 4: mod_enc.mp4
+    PILL_RECTS_STD,  // 5: mod_shift.mp4
+  ];
+
+  let heroModuleIdx = 0;
   let currentModuleIdx = -1;
 
-  function alignStageHotspots(idx) {
-    const rects = MODULES[idx].rects;
-    stageHotspots.forEach((btn, i) => {
+  function applyHotspotRects(buttons, rects, activeIdx) {
+    buttons.forEach((btn, i) => {
       const r = rects[i];
       btn.style.left = `${r.l}%`;
       btn.style.top = `${r.t}%`;
       btn.style.width = `${r.w}%`;
       btn.style.height = `${r.h}%`;
-      btn.classList.toggle('is-active', i === idx);
+      btn.classList.toggle('is-active', i === activeIdx);
     });
+  }
+
+  // Switches the Hero VST live in place (zero scrolling!) like operating the real plugin
+  function activateHeroModule(idx, updateColors = true) {
+    idx = clamp(idx, 0, MODULES.length - 1);
+    heroModuleIdx = idx;
+
+    heroVideos.forEach((vid, i) => {
+      const active = i === idx;
+      vid.classList.toggle('is-active', active);
+      if (active) {
+        if (vid.paused) vid.play().catch(() => {});
+      } else {
+        if (!vid.paused) vid.pause();
+      }
+    });
+
+    applyHotspotRects(heroHotspots, HERO_RECTS[idx], idx);
+
+    if (updateColors) {
+      const mod = MODULES[idx];
+      setCssAccent(mod);
+      aurora.setTargetPalette(mod.primary, mod.mid, mod.pale);
+    }
+  }
+
+  function alignStageHotspots(idx) {
+    applyHotspotRects(stageHotspots, MODULES[idx].rects, idx);
   }
 
   function syncActiveVideo(idx) {
@@ -912,8 +952,9 @@
         scrub: true,
         onUpdate: (self) => updateShowcaseByProgress(self.progress),
         onLeaveBack: () => {
-          aurora.setTargetPalette(MODULES[0].primary, MODULES[0].mid, MODULES[0].pale);
-          setCssAccent(MODULES[0]);
+          const heroMod = MODULES[heroModuleIdx];
+          aurora.setTargetPalette(heroMod.primary, heroMod.mid, heroMod.pale);
+          setCssAccent(heroMod);
         },
         onLeave: () => {
           aurora.setTargetPalette(MODULES[0].primary, MODULES[0].mid, MODULES[0].pale);
@@ -984,14 +1025,21 @@
     btn.addEventListener('click', () => jumpToModule(Number(btn.dataset.moduleTab)));
   });
 
-  // Direct clickable module tabs right on BOTH Hero VST and Showcase VST!
-  document.querySelectorAll('[data-plugin-tab]').forEach((hotspot) => {
-    hotspot.addEventListener('click', () => {
-      const idx = Number(hotspot.dataset.pluginTab);
-      jumpToModule(idx);
+  // Hero VST tabs: switch the live Hero plugin view right in place (NO scrolling!)
+  heroHotspots.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activateHeroModule(Number(btn.dataset.heroTab), true);
     });
   });
 
-  activateModule(0, true);
+  // Showcase Stage VST tabs: switch module directly inside the showcase
+  stageHotspots.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      jumpToModule(Number(btn.dataset.pluginTab));
+    });
+  });
+
+  activateHeroModule(0, true);
+  activateModule(0, false);
   setupScrollAnimations();
 })();

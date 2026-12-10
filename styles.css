@@ -507,6 +507,7 @@ body {
   aspect-ratio: 1440 / 854;
 }
 
+.hero-video,
 .stage-video {
   position: absolute;
   inset: 0;
@@ -515,10 +516,11 @@ body {
   object-fit: fill;
   background: #0d0e12;
   opacity: 0;
-  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 
+.hero-video.is-active,
 .stage-video.is-active {
   opacity: 1;
 }

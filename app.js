@@ -8,17 +8,8 @@
 (() => {
   'use strict';
 
-  // Measured exact capsule rects for the 6 plugin pills in both source UI aspect sizes
-  const PILL_RECTS_WIDE = [
-    { l: 13.43, t: 2.26, w: 10.58, h: 6.87 },
-    { l: 24.68, t: 2.26, w: 10.63, h: 6.87 },
-    { l: 35.98, t: 2.26, w: 10.58, h: 6.87 },
-    { l: 47.23, t: 2.26, w: 10.63, h: 6.87 },
-    { l: 58.53, t: 2.26, w: 10.58, h: 6.87 },
-    { l: 69.78, t: 2.26, w: 10.63, h: 6.87 },
-  ];
-
-  const PILL_RECTS_STD = [
+  // Single pixel-locked pill coordinates across ALL 7 videos (all built on exact 1830x1080 -> 1440x850 chassis!)
+  const PILL_RECTS = [
     { l: 14.15, t: 2.41, w: 10.22, h: 7.31 },
     { l: 25.08, t: 2.41, w: 10.27, h: 7.31 },
     { l: 36.07, t: 2.41, w: 10.27, h: 7.31 },
@@ -29,32 +20,32 @@
 
   const MODULES = [
     {
-      id: 'warp', rects: PILL_RECTS_STD,
+      id: 'warp', rects: PILL_RECTS,
       hex: '#2E5BFF', midHex: '#4D7AFF', paleHex: '#DCE6FF',
       primary: [46, 91, 255], mid: [77, 122, 255], pale: [220, 230, 255],
     },
     {
-      id: 'phase', rects: PILL_RECTS_STD,
+      id: 'phase', rects: PILL_RECTS,
       hex: '#16C969', midHex: '#42E88E', paleHex: '#D8FDE8',
       primary: [22, 201, 105], mid: [66, 232, 142], pale: [216, 253, 232],
     },
     {
-      id: 'gate', rects: PILL_RECTS_STD,
+      id: 'gate', rects: PILL_RECTS,
       hex: '#FF5919', midHex: '#FF824A', paleHex: '#FFE4D6',
       primary: [255, 89, 25], mid: [255, 130, 74], pale: [255, 228, 214],
     },
     {
-      id: 'comp', rects: PILL_RECTS_WIDE,
+      id: 'comp', rects: PILL_RECTS,
       hex: '#FF2238', midHex: '#FF5A6A', paleHex: '#FFDCE0',
       primary: [255, 34, 56], mid: [255, 90, 106], pale: [255, 220, 224],
     },
     {
-      id: 'enc', rects: PILL_RECTS_WIDE,
+      id: 'enc', rects: PILL_RECTS,
       hex: '#F5C400', midHex: '#FFDF4D', paleHex: '#FFF6CC',
       primary: [245, 196, 0], mid: [255, 223, 77], pale: [255, 246, 204],
     },
     {
-      id: 'shift', rects: PILL_RECTS_STD,
+      id: 'shift', rects: PILL_RECTS,
       hex: '#9B4DFF', midHex: '#BA80FF', paleHex: '#EEE0FF',
       primary: [155, 77, 255], mid: [186, 128, 255], pale: [238, 224, 255],
     },
@@ -795,14 +786,9 @@
   const heroHotspots = Array.from(document.querySelectorAll('#hero-hotspots .vst-hotspot'));
   const progressBar = document.getElementById('showcase-progress');
 
-  // Hero uses hero_warp.mp4 (WIDE 1929x1150) for index 0, and mod_*.mp4 for indices 1..5
+  // All 6 Hero videos share the exact same pixel-locked 1440x850 chassis!
   const HERO_RECTS = [
-    PILL_RECTS_WIDE, // 0: hero_warp.mp4
-    PILL_RECTS_STD,  // 1: mod_phase.mp4
-    PILL_RECTS_STD,  // 2: mod_gate.mp4
-    PILL_RECTS_WIDE, // 3: mod_comp.mp4
-    PILL_RECTS_WIDE, // 4: mod_enc.mp4
-    PILL_RECTS_STD,  // 5: mod_shift.mp4
+    PILL_RECTS, PILL_RECTS, PILL_RECTS, PILL_RECTS, PILL_RECTS, PILL_RECTS,
   ];
 
   let heroModuleIdx = 0;

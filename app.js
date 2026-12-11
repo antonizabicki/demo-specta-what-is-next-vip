@@ -8,15 +8,18 @@
 (() => {
   'use strict';
 
-  // Single pixel-locked pill coordinates across ALL 7 videos (all built on exact 1830x1080 -> 1440x850 chassis!)
+  // Exact pixel-measured pill coordinates across ALL 7 unified uncut 1440x850 videos
   const PILL_RECTS = [
-    { l: 14.15, t: 2.41, w: 10.22, h: 7.31 },
-    { l: 25.08, t: 2.41, w: 10.27, h: 7.31 },
-    { l: 36.07, t: 2.41, w: 10.27, h: 7.31 },
-    { l: 47.05, t: 2.41, w: 10.22, h: 7.31 },
-    { l: 57.98, t: 2.41, w: 10.27, h: 7.31 },
-    { l: 68.96, t: 2.41, w: 10.22, h: 7.31 },
+    { l: 14.10, t: 2.35, w: 10.35, h: 7.41 },
+    { l: 25.07, t: 2.35, w: 10.35, h: 7.41 },
+    { l: 36.04, t: 2.35, w: 10.28, h: 7.41 },
+    { l: 47.01, t: 2.35, w: 10.28, h: 7.41 },
+    { l: 57.92, t: 2.35, w: 10.35, h: 7.41 },
+    { l: 68.89, t: 2.35, w: 10.35, h: 7.41 },
   ];
+
+  const REAL_AUDIO_DATA = {"peaks":{"warp":{"dry":[0.197,0.302,0.177,0.554,0.938,0.944,0.926,0.948,0.945,0.907,0.891,0.851,0.868,0.872,0.949,0.944,0.954,0.955,0.956,0.96,0.952,0.98,0.98,0.98,0.98,0.98,0.872,0.292,0.222,0.542,0.979,0.956,0.964,0.953,0.954,0.935,0.953,0.96,0.936,0.953,0.95,0.962,0.965,0.972,0.963,0.963,0.975,0.97,0.961,0.975,0.952,0.938,0.8,0.216,0.241,0.487,0.954,0.928,0.929,0.922,0.892,0.907,0.927,0.899,0.904,0.922,0.903,0.91,0.915,0.929,0.934,0.909,0.914,0.912,0.908,0.899,0.904,0.891,0.802,0.182,0.291,0.504,0.972,0.952,0.941,0.957,0.908,0.947,0.95,0.944,0.923,0.939,0.938,0.975,0.965,0.962,0.974,0.949,0.967,0.932,0.965,0.954,0.961,0.932],"wet":[0.142,0.175,0.167,0.567,0.914,0.933,0.888,0.931,0.926,0.879,0.811,0.866,0.846,0.855,0.938,0.951,0.944,0.978,0.938,0.947,0.947,0.98,0.98,0.939,0.979,0.97,0.88,0.202,0.169,0.522,0.956,0.931,0.976,0.926,0.943,0.907,0.945,0.921,0.94,0.949,0.945,0.919,0.978,0.962,0.969,0.968,0.958,0.929,0.938,0.974,0.909,0.931,0.763,0.155,0.149,0.489,0.95,0.915,0.899,0.918,0.874,0.874,0.925,0.901,0.877,0.927,0.9,0.92,0.894,0.936,0.902,0.885,0.883,0.843,0.909,0.868,0.859,0.901,0.793,0.173,0.178,0.483,0.957,0.969,0.933,0.944,0.892,0.927,0.864,0.923,0.896,0.9,0.915,0.957,0.932,0.958,0.909,0.939,0.944,0.918,0.896,0.938,0.91,0.916]},"phase":{"dry":[0.911,0.9,0.924,0.746,0.94,0.942,0.921,0.917,0.778,0.951,0.939,0.93,0.96,0.955,0.906,0.926,0.785,0.949,0.947,0.906,0.967,0.805,0.947,0.929,0.954,0.98,0.921,0.887,0.871,0.651,0.913,0.937,0.882,0.928,0.676,0.909,0.921,0.961,0.952,0.784,0.97,0.876,0.966,0.962,0.898,0.957,0.867,0.978,0.974,0.914,0.952,0.837,0.916,0.845,0.907,0.766,0.952,0.929,0.898,0.925,0.769,0.957,0.947,0.932,0.939,0.954,0.895,0.94,0.821,0.941,0.95,0.916,0.957,0.808,0.943,0.971,0.931,0.965,0.909,0.857,0.882,0.687,0.946,0.926,0.907,0.949,0.747,0.959,0.948,0.954,0.962,0.826,0.948,0.933,0.969,0.938,0.82,0.929,0.849,0.96,0.952,0.879,0.962,0.876],"wet":[0.778,0.662,0.555,0.475,0.723,0.665,0.603,0.562,0.535,0.791,0.59,0.694,0.757,0.929,0.767,0.868,0.673,0.77,0.956,0.728,0.759,0.698,0.716,0.926,0.79,0.708,0.664,0.585,0.71,0.694,0.712,0.882,0.688,0.684,0.462,0.785,0.855,0.816,0.851,0.592,0.773,0.769,0.814,0.753,0.749,0.843,0.746,0.765,0.843,0.754,0.791,0.868,0.733,0.57,0.778,0.704,0.98,0.955,0.739,0.647,0.572,0.838,0.912,0.784,0.751,0.873,0.624,0.8,0.737,0.772,0.98,0.843,0.879,0.869,0.809,0.947,0.809,0.796,0.679,0.603,0.633,0.631,0.708,0.721,0.663,0.677,0.509,0.626,0.739,0.636,0.66,0.533,0.67,0.654,0.696,0.684,0.603,0.736,0.604,0.697,0.634,0.596,0.708,0.566]},"gate":{"dry":[0.689,0.663,0.645,0.635,0.647,0.781,0.645,0.929,0.929,0.68,0.85,0.898,0.821,0.827,0.831,0.84,0.84,0.837,0.802,0.626,0.98,0.899,0.655,0.889,0.921,0.816,0.832,0.699,0.641,0.67,0.846,0.85,0.851,0.851,0.86,0.863,0.28,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.708,0.636,0.623,0.634,0.647,0.852,0.656,0.886,0.812,0.678,0.858,0.891,0.821,0.839,0.84,0.836,0.843,0.831,0.8,0.594,0.914,0.807,0.671,0.907,0.921,0.815,0.814,0.683,0.65,0.674,0.832,0.844,0.868,0.856,0.847,0.868,0.837,0.813,0.808,0.791,0.787,0.791,0.802,0.81,0.794,0.768,0.78,0.809,0.804,0.57,0.511,0.493],"wet":[0.743,0.679,0.669,0.673,0.681,0.857,0.677,0.95,0.928,0.722,0.931,0.98,0.888,0.899,0.882,0.889,0.899,0.896,0.837,0.661,0.98,0.89,0.693,0.937,0.965,0.862,0.885,0.732,0.675,0.705,0.898,0.903,0.917,0.917,0.929,0.924,0.292,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.756,0.678,0.671,0.671,0.685,0.864,0.677,0.959,0.91,0.721,0.938,0.98,0.881,0.896,0.883,0.893,0.898,0.894,0.846,0.67,0.98,0.875,0.692,0.938,0.962,0.86,0.877,0.715,0.672,0.715,0.897,0.907,0.917,0.916,0.926,0.931,0.91,0.86,0.852,0.839,0.847,0.843,0.847,0.85,0.833,0.809,0.825,0.846,0.843,0.632,0.568,0.541]},"comp":{"dry":[0.916,0.879,0.839,0.82,0.82,0.825,0.781,0.713,0.913,0.895,0.816,0.847,0.831,0.975,0.87,0.804,0.801,0.807,0.802,0.793,0.614,0.91,0.866,0.789,0.79,0.691,0.961,0.849,0.809,0.794,0.825,0.787,0.757,0.737,0.922,0.892,0.808,0.84,0.776,0.974,0.858,0.832,0.811,0.801,0.98,0.816,0.592,0.918,0.868,0.798,0.812,0.66,0.973,0.866,0.818,0.804,0.844,0.829,0.788,0.726,0.933,0.874,0.814,0.846,0.796,0.98,0.834,0.808,0.807,0.824,0.837,0.791,0.584,0.928,0.845,0.78,0.791,0.691,0.977,0.833,0.797,0.795,0.826,0.791,0.755,0.715,0.944,0.873,0.824,0.855,0.792,0.98,0.844,0.838,0.804,0.805,0.98,0.78,0.57,0.934,0.862,0.791,0.818,0.669],"wet":[0.889,0.918,0.941,0.955,0.948,0.953,0.881,0.932,0.913,0.911,0.98,0.928,0.934,0.969,0.906,0.91,0.953,0.918,0.946,0.863,0.87,0.909,0.87,0.98,0.903,0.796,0.94,0.893,0.915,0.942,0.945,0.935,0.859,0.95,0.918,0.903,0.98,0.945,0.904,0.957,0.907,0.926,0.973,0.92,0.979,0.874,0.862,0.913,0.884,0.98,0.924,0.758,0.947,0.926,0.921,0.979,0.95,0.959,0.906,0.919,0.922,0.906,0.98,0.939,0.891,0.968,0.895,0.927,0.978,0.931,0.959,0.891,0.84,0.916,0.85,0.98,0.914,0.78,0.955,0.899,0.906,0.97,0.934,0.935,0.88,0.927,0.931,0.912,0.98,0.939,0.898,0.964,0.899,0.933,0.977,0.907,0.98,0.872,0.825,0.912,0.867,0.98,0.937,0.758]},"enc":{"dry":[0.893,0.973,0.217,0.81,0.98,0.891,0.866,0.902,0.9,0.946,0.929,0.904,0.923,0.938,0.941,0.955,0.804,0.05,0.05,0.614,0.945,0.872,0.91,0.961,0.92,0.922,0.943,0.906,0.167,0.774,0.937,0.872,0.933,0.948,0.835,0.772,0.98,0.941,0.965,0.948,0.942,0.94,0.823,0.05,0.05,0.667,0.98,0.921,0.842,0.961,0.938,0.842,0.946,0.957,0.094,0.819,0.943,0.862,0.882,0.936,0.91,0.935,0.94,0.929,0.94,0.942,0.957,0.941,0.769,0.05,0.05,0.687,0.963,0.885,0.855,0.957,0.911,0.927,0.933,0.896,0.076,0.838,0.939,0.849,0.895,0.977,0.805,0.777,0.969,0.943,0.932,0.98,0.975,0.962,0.802,0.05,0.05,0.736,0.966,0.895,0.863,0.98,0.908,0.857],"wet":[0.898,0.977,0.224,0.822,0.98,0.896,0.87,0.905,0.907,0.955,0.936,0.907,0.933,0.942,0.948,0.966,0.819,0.05,0.05,0.624,0.961,0.874,0.907,0.971,0.929,0.938,0.957,0.913,0.171,0.778,0.949,0.873,0.934,0.965,0.836,0.796,0.98,0.951,0.976,0.959,0.945,0.941,0.825,0.05,0.05,0.667,0.98,0.917,0.85,0.967,0.939,0.85,0.945,0.959,0.085,0.827,0.946,0.858,0.887,0.947,0.92,0.93,0.94,0.935,0.944,0.953,0.964,0.947,0.771,0.05,0.05,0.69,0.967,0.882,0.866,0.965,0.911,0.942,0.946,0.892,0.071,0.852,0.952,0.856,0.899,0.98,0.819,0.801,0.976,0.951,0.937,0.98,0.974,0.968,0.805,0.05,0.05,0.746,0.969,0.894,0.857,0.979,0.915,0.861]},"shift":{"dry":[0.874,0.929,0.908,0.904,0.888,0.884,0.869,0.857,0.847,0.836,0.83,0.833,0.832,0.83,0.829,0.826,0.828,0.825,0.822,0.821,0.822,0.832,0.834,0.839,0.841,0.837,0.98,0.978,0.955,0.946,0.931,0.912,0.897,0.881,0.865,0.86,0.841,0.861,0.844,0.837,0.849,0.849,0.825,0.836,0.815,0.822,0.82,0.831,0.812,0.828,0.814,0.802,0.871,0.849,0.838,0.829,0.823,0.823,0.817,0.809,0.792,0.775,0.769,0.77,0.771,0.779,0.77,0.769,0.765,0.771,0.777,0.766,0.77,0.769,0.792,0.777,0.774,0.76,0.962,0.915,0.888,0.891,0.872,0.854,0.843,0.839,0.821,0.815,0.804,0.802,0.798,0.778,0.761,0.768,0.769,0.775,0.787,0.794,0.783,0.794,0.799,0.809,0.811,0.81],"wet":[0.873,0.971,0.957,0.938,0.927,0.921,0.911,0.899,0.886,0.877,0.867,0.875,0.868,0.876,0.856,0.856,0.867,0.85,0.864,0.858,0.869,0.87,0.86,0.863,0.857,0.852,0.98,0.97,0.951,0.951,0.934,0.915,0.909,0.888,0.877,0.858,0.856,0.858,0.849,0.855,0.859,0.852,0.835,0.843,0.827,0.839,0.844,0.85,0.842,0.823,0.834,0.829,0.872,0.876,0.862,0.857,0.841,0.83,0.844,0.821,0.804,0.806,0.782,0.792,0.809,0.802,0.791,0.798,0.797,0.808,0.804,0.795,0.794,0.78,0.808,0.797,0.795,0.789,0.98,0.936,0.934,0.918,0.93,0.884,0.886,0.872,0.86,0.839,0.841,0.831,0.833,0.804,0.781,0.805,0.809,0.802,0.818,0.813,0.809,0.819,0.824,0.824,0.839,0.853]}},"durations":{"warp":15.125,"phase":28.656,"gate":14.237,"comp":11.05,"enc":15.02,"shift":15.491}};
+
 
   const MODULES = [
     {
@@ -374,10 +377,15 @@
 
         const dryAudio = new Audio();
         const wetAudio = new Audio();
-        dryAudio.preload = 'none';
-        wetAudio.preload = 'none';
+        dryAudio.preload = 'metadata';
+        wetAudio.preload = 'metadata';
         dryAudio.loop = true;
         wetAudio.loop = true;
+        dryAudio.src = el.dataset.audioDry;
+        wetAudio.src = el.dataset.audioWet;
+
+        const realInfo = REAL_AUDIO_DATA.peaks[modId];
+        const realDur = REAL_AUDIO_DATA.durations[modId] || 12.0;
 
         const p = {
           el, modId, mod, playBtn, wetBtn, dryBtn, canvas, timeEl,
@@ -385,16 +393,26 @@
           dryUrl: el.dataset.audioDry,
           wetUrl: el.dataset.audioWet,
           dryAudio, wetAudio,
-          dryPeaks: this.buildPeaks(idx * 2 + 1, 'dry', modId),
-          wetPeaks: this.buildPeaks(idx * 2 + 1, 'wet', modId),
+          dryPeaks: realInfo ? Float32Array.from(realInfo.dry) : this.buildPeaks(idx * 2 + 1, 'dry', modId),
+          wetPeaks: realInfo ? Float32Array.from(realInfo.wet) : this.buildPeaks(idx * 2 + 1, 'wet', modId),
           mode: 'wet', // SPECTA first & default
-          hasRealFiles: null,
-          duration: 8.0,
+          hasRealFiles: true,
+          duration: realDur,
           progress: 0,
           hoverFrac: -1,
           synthOffset: 0,
           synthStartAt: 0,
         };
+
+        const onMeta = () => {
+          if (isFinite(wetAudio.duration) && wetAudio.duration > 0) {
+            p.duration = wetAudio.duration;
+            this.drawWave(p);
+          }
+        };
+        wetAudio.addEventListener('loadedmetadata', onMeta);
+        dryAudio.addEventListener('error', () => { p.hasRealFiles = false; });
+        wetAudio.addEventListener('error', () => { p.hasRealFiles = false; });
 
         playBtn.addEventListener('click', () => this.togglePlay(p));
         wetBtn.addEventListener('click', () => this.setMode(p, 'wet'));
@@ -492,32 +510,20 @@
     }
 
     async probeRealFiles(p) {
-      if (p.hasRealFiles !== null) return p.hasRealFiles;
-      try {
-        const [rDry, rWet] = await Promise.all([
-          fetch(p.dryUrl, { method: 'HEAD' }),
-          fetch(p.wetUrl, { method: 'HEAD' }),
-        ]);
-        if (rDry.ok && rWet.ok) {
-          p.hasRealFiles = true;
-          p.dryAudio.src = p.dryUrl;
-          p.wetAudio.src = p.wetUrl;
-          return true;
-        }
-      } catch (_) {}
-      p.hasRealFiles = false;
-      return false;
+      return p.hasRealFiles;
     }
 
     applyLiveMute(p) {
       const isWet = p.mode === 'wet';
       if (p.hasRealFiles) {
+        // Align incoming stream to currently playing stream BEFORE unmuting for glitch-free A/B switch
+        const outgoing = isWet ? p.dryAudio : p.wetAudio;
+        const incoming = isWet ? p.wetAudio : p.dryAudio;
+        if (Math.abs(incoming.currentTime - outgoing.currentTime) > 0.025) {
+          try { incoming.currentTime = outgoing.currentTime; } catch (_) {}
+        }
         p.dryAudio.muted = isWet;
         p.wetAudio.muted = !isWet;
-        if (Math.abs(p.dryAudio.currentTime - p.wetAudio.currentTime) > 0.04) {
-          if (isWet) p.wetAudio.currentTime = p.dryAudio.currentTime;
-          else p.dryAudio.currentTime = p.wetAudio.currentTime;
-        }
       }
       if (this.synthRig && this.active === p) {
         const { ctx, dryGain, wetGain } = this.synthRig;
@@ -679,11 +685,19 @@
       p.el.classList.add('is-playing');
 
       if (isReal) {
-        const startPos = p.progress * p.duration;
-        p.dryAudio.currentTime = startPos;
-        p.wetAudio.currentTime = startPos;
-        this.applyLiveMute(p);
-        Promise.all([p.dryAudio.play(), p.wetAudio.play()]).catch(() => {});
+        const dur = (isFinite(p.wetAudio.duration) && p.wetAudio.duration > 0) ? p.wetAudio.duration : p.duration;
+        p.duration = dur;
+        const startPos = clamp(p.progress * dur, 0, Math.max(0, dur - 0.05));
+        p.dryAudio.muted = (p.mode === 'wet');
+        p.wetAudio.muted = (p.mode !== 'wet');
+        try { p.dryAudio.currentTime = startPos; } catch (_) {}
+        try { p.wetAudio.currentTime = startPos; } catch (_) {}
+        Promise.all([p.dryAudio.play(), p.wetAudio.play()]).catch(() => {
+          p.hasRealFiles = false;
+          p.synthOffset = p.progress * p.duration;
+          p.synthStartAt = performance.now();
+          this.startDualSynth(p);
+        });
       } else {
         p.synthOffset = p.progress * p.duration;
         p.synthStartAt = performance.now();
@@ -695,13 +709,16 @@
 
     seek(p, frac) {
       p.progress = frac;
-      if (p.hasRealFiles && isFinite(p.dryAudio.duration) && p.dryAudio.duration > 0) {
-        p.duration = p.dryAudio.duration;
-        const t = frac * p.duration;
-        p.dryAudio.currentTime = t;
-        p.wetAudio.currentTime = t;
+      const dur = (p.hasRealFiles && isFinite(p.wetAudio.duration) && p.wetAudio.duration > 0)
+        ? p.wetAudio.duration
+        : p.duration;
+      p.duration = dur;
+      if (p.hasRealFiles) {
+        const t = clamp(frac * dur, 0, Math.max(0, dur - 0.05));
+        try { p.dryAudio.currentTime = t; } catch (_) {}
+        try { p.wetAudio.currentTime = t; } catch (_) {}
       } else {
-        p.synthOffset = frac * p.duration;
+        p.synthOffset = frac * dur;
         p.synthStartAt = performance.now();
       }
       this.drawWave(p);
@@ -711,9 +728,16 @@
       const p = this.active;
       if (!p) return;
       let frac = 0;
-      if (p.hasRealFiles && isFinite(p.dryAudio.duration) && p.dryAudio.duration > 0) {
-        p.duration = p.dryAudio.duration;
-        frac = (p.dryAudio.currentTime % p.duration) / p.duration;
+      if (p.hasRealFiles) {
+        const master = p.mode === 'wet' ? p.wetAudio : p.dryAudio;
+        const slave  = p.mode === 'wet' ? p.dryAudio : p.wetAudio;
+        const dur = (isFinite(master.duration) && master.duration > 0) ? master.duration : p.duration;
+        p.duration = dur;
+        // Silently keep the muted track tightly locked to the audible master track
+        if (!master.paused && Math.abs(slave.currentTime - master.currentTime) > 0.04) {
+          try { slave.currentTime = master.currentTime; } catch (_) {}
+        }
+        frac = dur > 0 ? ((master.currentTime % dur) / dur) : 0;
       } else {
         const elapsed = (performance.now() - p.synthStartAt) * 0.001;
         frac = ((p.synthOffset + elapsed) % p.duration) / p.duration;
@@ -772,6 +796,8 @@
       e.preventDefault();
       if (target === '#hero') {
         smoothScrollTo(0);
+      } else if (target === '#showcase-pin' && window.innerWidth >= 981) {
+        jumpToModule(0);
       } else {
         smoothScrollTo(target);
       }
@@ -805,20 +831,44 @@
     });
   }
 
+  let heroPauseTimer = null;
+  let stagePauseTimer = null;
+  let programmaticJumpTarget = null;
+  let programmaticJumpTimer = null;
+
+  // Cancel programmatic jump lock immediately if the user manually scrolls or touches
+  const cancelJumpLock = () => {
+    if (programmaticJumpTarget !== null) {
+      programmaticJumpTarget = null;
+      if (programmaticJumpTimer) {
+        clearTimeout(programmaticJumpTimer);
+        programmaticJumpTimer = null;
+      }
+    }
+  };
+  window.addEventListener('wheel', cancelJumpLock, { passive: true });
+  window.addEventListener('touchstart', cancelJumpLock, { passive: true });
+
   // Switches the Hero VST live in place (zero scrolling!) like operating the real plugin
   function activateHeroModule(idx, updateColors = true) {
     idx = clamp(idx, 0, MODULES.length - 1);
     heroModuleIdx = idx;
 
+    const targetVid = heroVideos[idx];
+    if (targetVid && targetVid.paused) {
+      targetVid.play().catch(() => {});
+    }
+
     heroVideos.forEach((vid, i) => {
-      const active = i === idx;
-      vid.classList.toggle('is-active', active);
-      if (active) {
-        if (vid.paused) vid.play().catch(() => {});
-      } else {
-        if (!vid.paused) vid.pause();
-      }
+      vid.classList.toggle('is-active', i === idx);
     });
+
+    if (heroPauseTimer) clearTimeout(heroPauseTimer);
+    heroPauseTimer = setTimeout(() => {
+      heroVideos.forEach((vid, i) => {
+        if (i !== heroModuleIdx && !vid.paused) vid.pause();
+      });
+    }, 260);
 
     applyHotspotRects(heroHotspots, HERO_RECTS[idx], idx);
 
@@ -834,15 +884,21 @@
   }
 
   function syncActiveVideo(idx) {
+    const targetVid = stageVideos[idx];
+    if (targetVid && targetVid.paused) {
+      targetVid.play().catch(() => {});
+    }
+
     stageVideos.forEach((vid, i) => {
-      const active = i === idx;
-      vid.classList.toggle('is-active', active);
-      if (active) {
-        if (vid.paused) vid.play().catch(() => {});
-      } else {
-        if (!vid.paused) vid.pause();
-      }
+      vid.classList.toggle('is-active', i === idx);
     });
+
+    if (stagePauseTimer) clearTimeout(stagePauseTimer);
+    stagePauseTimer = setTimeout(() => {
+      stageVideos.forEach((vid, i) => {
+        if (i !== currentModuleIdx && !vid.paused) vid.pause();
+      });
+    }, 260);
   }
 
   function activateModule(idx, updateColors = true) {
@@ -873,6 +929,11 @@
     progress = clamp(progress, 0, 1);
     if (progressBar) {
       progressBar.style.width = `${(progress * 100).toFixed(2)}%`;
+    }
+
+    // While smoothly jumping straight to a clicked module, don't flash intermediate modules!
+    if (programmaticJumpTarget !== null) {
+      return;
     }
 
     const total = MODULES.length;
@@ -990,30 +1051,62 @@
   }
 
   function jumpToModule(idx) {
-    if (showcaseTrigger && window.innerWidth >= 981) {
-      const span = showcaseTrigger.end - showcaseTrigger.start;
-      const targetY = showcaseTrigger.start + ((idx + 0.5) / MODULES.length) * span;
-      smoothScrollTo(targetY);
-    } else {
-      activateModule(idx, true);
-      const el = document.getElementById('showcase-pin');
-      if (el) {
-        const top = el.getBoundingClientRect().top + window.scrollY - 68;
-        if (Math.abs(window.scrollY - top) > 120) {
-          smoothScrollTo(top);
+    idx = clamp(idx, 0, MODULES.length - 1);
+    if (window.innerWidth >= 981) {
+      const pinEl = document.getElementById('showcase-pin');
+      if (pinEl) {
+        const start = pinEl.getBoundingClientRect().top + window.scrollY;
+        const span = Math.max(1, pinEl.offsetHeight - window.innerHeight);
+        const frac = (idx + 0.5) / MODULES.length;
+        const targetY = Math.round(start + frac * span);
+
+        programmaticJumpTarget = idx;
+        if (programmaticJumpTimer) clearTimeout(programmaticJumpTimer);
+        activateModule(idx, true);
+        if (progressBar) {
+          progressBar.style.width = `${(frac * 100).toFixed(2)}%`;
         }
+
+        if (lenis) {
+          lenis.scrollTo(targetY, {
+            duration: 0.55,
+            onComplete: () => {
+              programmaticJumpTarget = null;
+            },
+          });
+        } else {
+          window.scrollTo({ top: targetY, behavior: 'smooth' });
+        }
+
+        programmaticJumpTimer = setTimeout(() => {
+          programmaticJumpTarget = null;
+        }, 680);
+        return;
+      }
+    }
+
+    activateModule(idx, true);
+    const el = document.getElementById('showcase-pin');
+    if (el) {
+      const top = el.getBoundingClientRect().top + window.scrollY - 68;
+      if (Math.abs(window.scrollY - top) > 120) {
+        smoothScrollTo(top);
       }
     }
   }
 
   // Top switcher pills
   tabBtns.forEach((btn) => {
-    btn.addEventListener('click', () => jumpToModule(Number(btn.dataset.moduleTab)));
+    btn.addEventListener('click', () => {
+      btn.blur();
+      jumpToModule(Number(btn.dataset.moduleTab));
+    });
   });
 
   // Hero VST tabs: switch the live Hero plugin view right in place (NO scrolling!)
   heroHotspots.forEach((btn) => {
     btn.addEventListener('click', () => {
+      btn.blur();
       activateHeroModule(Number(btn.dataset.heroTab), true);
     });
   });
@@ -1021,6 +1114,7 @@
   // Showcase Stage VST tabs: switch module directly inside the showcase
   stageHotspots.forEach((btn) => {
     btn.addEventListener('click', () => {
+      btn.blur();
       jumpToModule(Number(btn.dataset.pluginTab));
     });
   });
@@ -1028,4 +1122,9 @@
   activateHeroModule(0, true);
   activateModule(0, false);
   setupScrollAnimations();
+
+  window.addEventListener('load', () => {
+    if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+    players.resizeAll();
+  });
 })();

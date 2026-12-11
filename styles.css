@@ -376,18 +376,23 @@ body {
   border-radius: 999px;
   border: 1.5px solid transparent;
   background: transparent;
+  outline: none;
   cursor: pointer;
-  transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
 .vst-hotspot:hover {
   border-color: color-mix(in srgb, var(--c) 85%, #ffffff);
-  background: color-mix(in srgb, var(--c) 14%, transparent);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--c) 50%, transparent);
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--c) 44%, transparent);
+}
+
+.vst-hotspot:focus {
+  outline: none;
 }
 
 .vst-hotspot:focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 1.5px solid rgba(255, 255, 255, 0.72);
   outline-offset: 2px;
 }
 
@@ -516,7 +521,7 @@ body {
   object-fit: fill;
   background: #0d0e12;
   opacity: 0;
-  transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 
@@ -822,9 +827,19 @@ body {
   justify-content: center;
   align-items: center;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
   color: var(--text-dim);
+}
+
+.footer__link {
+  color: var(--text-dim);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer__link:hover {
+  color: #ffffff;
 }
 
 /* ============================================================================

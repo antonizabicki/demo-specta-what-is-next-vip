@@ -326,18 +326,33 @@
   }
 
   // ==========================================================================
-  // 2. UNIFIED DUAL-STREAM SYNCED SPECTA / BYPASSED PLAYER
+  // 2. SAMPLE-LOCKED WEB AUDIO DUAL-STREAM A/B PLAYER (SPECTA <-> BYPASSED)
+  //    Both tracks decode into AudioBuffers and run simultaneously on the exact
+  //    same hardware AudioContext clock. Switching SPECTA <-> BYPASSED only
+  //    crossfades two GainNodes (8ms) — ZERO restart, ZERO drift, ZERO click!
   // ==========================================================================
   class SpectaDualSyncPlayers {
     constructor() {
       this.players = [];
       this.active = null;
       this.audioCtx = null;
-      this.synthRig = null;
+      this.activeRig = null; // { drySrc, wetSrc, dryGain, wetGain, startCtxTime, startOffset, duration }
       this.rafId = null;
 
       this.initPlayers();
       window.addEventListener('resize', () => this.resizeAll());
+    }
+
+    ensureContext() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!this.audioCtx) {
+        this.audioCtx = new AudioCtx();
+      }
+      if (this.audioCtx.state === 'suspended') {
+        this.audioCtx.resume().catch(() => {});
+      }
+      return this.audioCtx;
     }
 
     buildPeaks(seedStart, mode, modId, count = 104) {
@@ -351,16 +366,7 @@
         const u = i / (count - 1);
         const macro = Math.sin(u * Math.PI) * 0.52 + 0.48;
         const beat = Math.pow(Math.abs(Math.sin(u * Math.PI * 8.0)), 0.55);
-        let amp = (0.16 + 0.56 * beat * macro) * (0.68 + 0.52 * rnd());
-
-        if (mode === 'wet') {
-          if (modId === 'gate') amp = (i % 13 < 3) ? clamp(amp * 1.45, 0.45, 0.96) : 0.06 + rnd() * 0.08;
-          else if (modId === 'comp') amp = clamp(0.42 + amp * 0.5, 0.42, 0.88);
-          else if (modId === 'enc') amp = Math.round(amp * 5.0) / 5.0;
-          else if (modId === 'phase') amp = clamp(0.32 + 0.46 * Math.sin(u * Math.PI * 3.0) * 0.5 + 0.24 * rnd(), 0.24, 0.86);
-          else if (modId === 'shift') amp = clamp(amp * (0.85 + 0.34 * Math.sin(u * 22.0)), 0.14, 0.96);
-        }
-        peaks[i] = clamp(amp, 0.07, 0.95);
+        peaks[i] = clamp((0.16 + 0.56 * beat * macro) * (0.68 + 0.52 * rnd()), 0.07, 0.95);
       }
       return peaks;
     }
@@ -375,15 +381,6 @@
         const canvas = el.querySelector('.ab-player__wave');
         const timeEl = el.querySelector('.ab-player__time');
 
-        const dryAudio = new Audio();
-        const wetAudio = new Audio();
-        dryAudio.preload = 'metadata';
-        wetAudio.preload = 'metadata';
-        dryAudio.loop = true;
-        wetAudio.loop = true;
-        dryAudio.src = el.dataset.audioDry;
-        wetAudio.src = el.dataset.audioWet;
-
         const realInfo = REAL_AUDIO_DATA.peaks[modId];
         const realDur = REAL_AUDIO_DATA.durations[modId] || 12.0;
 
@@ -392,27 +389,17 @@
           ctx: canvas.getContext('2d'),
           dryUrl: el.dataset.audioDry,
           wetUrl: el.dataset.audioWet,
-          dryAudio, wetAudio,
+          dryBuffer: null,
+          wetBuffer: null,
+          loadPromise: null,
           dryPeaks: realInfo ? Float32Array.from(realInfo.dry) : this.buildPeaks(idx * 2 + 1, 'dry', modId),
           wetPeaks: realInfo ? Float32Array.from(realInfo.wet) : this.buildPeaks(idx * 2 + 1, 'wet', modId),
           mode: 'wet', // SPECTA first & default
-          hasRealFiles: true,
           duration: realDur,
           progress: 0,
+          playOffset: 0,
           hoverFrac: -1,
-          synthOffset: 0,
-          synthStartAt: 0,
         };
-
-        const onMeta = () => {
-          if (isFinite(wetAudio.duration) && wetAudio.duration > 0) {
-            p.duration = wetAudio.duration;
-            this.drawWave(p);
-          }
-        };
-        wetAudio.addEventListener('loadedmetadata', onMeta);
-        dryAudio.addEventListener('error', () => { p.hasRealFiles = false; });
-        wetAudio.addEventListener('error', () => { p.hasRealFiles = false; });
 
         playBtn.addEventListener('click', () => this.togglePlay(p));
         wetBtn.addEventListener('click', () => this.setMode(p, 'wet'));
@@ -440,11 +427,47 @@
       this.resizeAll();
     }
 
+    async loadBuffers(p) {
+      if (p.dryBuffer && p.wetBuffer) return true;
+      if (p.loadPromise) return p.loadPromise;
+
+      const ctx = this.ensureContext();
+      if (!ctx) return false;
+
+      p.loadPromise = (async () => {
+        try {
+          const [resDry, resWet] = await Promise.all([
+            fetch(p.dryUrl),
+            fetch(p.wetUrl),
+          ]);
+          if (!resDry.ok || !resWet.ok) return false;
+          const [arrDry, arrWet] = await Promise.all([
+            resDry.arrayBuffer(),
+            resWet.arrayBuffer(),
+          ]);
+          const [bufDry, bufWet] = await Promise.all([
+            ctx.decodeAudioData(arrDry),
+            ctx.decodeAudioData(arrWet),
+          ]);
+          p.dryBuffer = bufDry;
+          p.wetBuffer = bufWet;
+          p.duration = Math.min(bufDry.duration, bufWet.duration);
+          this.drawWave(p);
+          return true;
+        } catch (_) {
+          p.loadPromise = null;
+          return false;
+        }
+      })();
+
+      return p.loadPromise;
+    }
+
     resizeAll() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.players.forEach((p) => {
         const r = p.canvas.getBoundingClientRect();
-        if (r.width < 10) return; // hidden on mobile inactive panel
+        if (r.width < 10) return;
         const w = Math.floor(r.width);
         const h = Math.max(36, Math.floor(r.height));
         p.canvas.width = w * dpr;
@@ -457,8 +480,9 @@
     }
 
     formatTime(sec) {
-      const s = Math.floor(sec % 60);
-      const m = Math.floor(sec / 60);
+      const safe = Math.max(0, sec || 0);
+      const s = Math.floor(safe % 60);
+      const m = Math.floor(safe / 60);
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
@@ -509,161 +533,99 @@
       p.timeEl.textContent = this.formatTime(p.progress * p.duration);
     }
 
-    async probeRealFiles(p) {
-      return p.hasRealFiles;
+    getCurrentOffset(p) {
+      if (this.active === p && this.activeRig && this.audioCtx) {
+        const elapsed = Math.max(0, this.audioCtx.currentTime - this.activeRig.startCtxTime);
+        return (this.activeRig.startOffset + elapsed) % this.activeRig.duration;
+      }
+      return p.playOffset;
     }
 
-    applyLiveMute(p) {
+    stopRig() {
+      if (!this.activeRig) return;
+      const { drySrc, wetSrc, dryGain, wetGain } = this.activeRig;
+      try { drySrc.stop(); } catch (_) {}
+      try { wetSrc.stop(); } catch (_) {}
+      try { drySrc.disconnect(); wetSrc.disconnect(); dryGain.disconnect(); wetGain.disconnect(); } catch (_) {}
+      this.activeRig = null;
+    }
+
+    startSyncedRig(p, offsetSec) {
+      this.stopRig();
+      const ctx = this.ensureContext();
+      if (!ctx || !p.dryBuffer || !p.wetBuffer) return;
+
+      const dur = Math.min(p.dryBuffer.duration, p.wetBuffer.duration);
+      p.duration = dur;
+      const safeOffset = ((offsetSec % dur) + dur) % dur;
+
+      const drySrc = ctx.createBufferSource();
+      const wetSrc = ctx.createBufferSource();
+      drySrc.buffer = p.dryBuffer;
+      wetSrc.buffer = p.wetBuffer;
+      drySrc.loop = true;
+      wetSrc.loop = true;
+      drySrc.loopStart = 0;
+      wetSrc.loopStart = 0;
+      drySrc.loopEnd = dur;
+      wetSrc.loopEnd = dur;
+
+      const dryGain = ctx.createGain();
+      const wetGain = ctx.createGain();
       const isWet = p.mode === 'wet';
-      if (p.hasRealFiles) {
-        // Align incoming stream to currently playing stream BEFORE unmuting for glitch-free A/B switch
-        const outgoing = isWet ? p.dryAudio : p.wetAudio;
-        const incoming = isWet ? p.wetAudio : p.dryAudio;
-        if (Math.abs(incoming.currentTime - outgoing.currentTime) > 0.025) {
-          try { incoming.currentTime = outgoing.currentTime; } catch (_) {}
-        }
-        p.dryAudio.muted = isWet;
-        p.wetAudio.muted = !isWet;
-      }
-      if (this.synthRig && this.active === p) {
-        const { ctx, dryGain, wetGain } = this.synthRig;
-        const now = ctx.currentTime;
-        dryGain.gain.cancelScheduledValues(now);
-        wetGain.gain.cancelScheduledValues(now);
-        dryGain.gain.setTargetAtTime(isWet ? 0.0001 : 0.09, now, 0.012);
-        wetGain.gain.setTargetAtTime(isWet ? 0.10 : 0.0001, now, 0.012);
-      }
+      dryGain.gain.value = isWet ? 0.0 : 1.0;
+      wetGain.gain.value = isWet ? 1.0 : 0.0;
+
+      drySrc.connect(dryGain);
+      wetSrc.connect(wetGain);
+      dryGain.connect(ctx.destination);
+      wetGain.connect(ctx.destination);
+
+      // Start BOTH AudioBufferSourceNodes at the EXACT SAME sample timestamp!
+      const startAt = ctx.currentTime + 0.015;
+      drySrc.start(startAt, safeOffset);
+      wetSrc.start(startAt, safeOffset);
+
+      this.activeRig = {
+        drySrc,
+        wetSrc,
+        dryGain,
+        wetGain,
+        startCtxTime: startAt,
+        startOffset: safeOffset,
+        duration: dur,
+      };
     }
 
     setMode(p, mode) {
+      if (p.mode === mode) return; // Idempotent — never disturb playback!
       p.mode = mode;
       p.wetBtn.classList.toggle('is-active', mode === 'wet');
       p.dryBtn.classList.toggle('is-active', mode === 'dry');
-      if (this.active === p) {
-        this.applyLiveMute(p);
+
+      // Instant, click-free 8ms crossfade between the two ALREADY RUNNING sample-locked streams!
+      if (this.active === p && this.activeRig && this.audioCtx) {
+        const now = this.audioCtx.currentTime;
+        const { dryGain, wetGain } = this.activeRig;
+        const isWet = mode === 'wet';
+        dryGain.gain.cancelScheduledValues(now);
+        wetGain.gain.cancelScheduledValues(now);
+        dryGain.gain.setValueAtTime(dryGain.gain.value, now);
+        wetGain.gain.setValueAtTime(wetGain.gain.value, now);
+        dryGain.gain.linearRampToValueAtTime(isWet ? 0.0 : 1.0, now + 0.008);
+        wetGain.gain.linearRampToValueAtTime(isWet ? 1.0 : 0.0, now + 0.008);
       }
+
       this.drawWave(p);
-    }
-
-    stopSynth() {
-      if (!this.synthRig) return;
-      try {
-        const { ctx, dryGain, wetGain, oscs, lfos, timer } = this.synthRig;
-        if (timer) clearInterval(timer);
-        const now = ctx.currentTime;
-        dryGain.gain.setTargetAtTime(0.0001, now, 0.03);
-        wetGain.gain.setTargetAtTime(0.0001, now, 0.03);
-        setTimeout(() => {
-          oscs.forEach((o) => { try { o.stop(); } catch (_) {} });
-          lfos.forEach((o) => { try { o.stop(); } catch (_) {} });
-        }, 140);
-      } catch (_) {}
-      this.synthRig = null;
-    }
-
-    startDualSynth(p) {
-      this.stopSynth();
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      if (!this.audioCtx) this.audioCtx = new AudioCtx();
-      const ctx = this.audioCtx;
-      if (ctx.state === 'suspended') ctx.resume();
-
-      const oscs = [];
-      const lfos = [];
-
-      const dryGain = ctx.createGain();
-      dryGain.gain.value = p.mode === 'dry' ? 0.09 : 0.0001;
-      const dryFilter = ctx.createBiquadFilter();
-      dryFilter.type = 'lowpass';
-      dryFilter.frequency.value = 1350;
-      dryFilter.connect(dryGain);
-      dryGain.connect(ctx.destination);
-
-      [130.81, 196.0, 246.94, 293.66].forEach((f) => {
-        const o = ctx.createOscillator();
-        o.type = 'triangle';
-        o.frequency.value = f;
-        const g = ctx.createGain();
-        g.gain.value = 0.055;
-        o.connect(g);
-        g.connect(dryFilter);
-        o.start();
-        oscs.push(o);
-      });
-
-      const wetGain = ctx.createGain();
-      wetGain.gain.value = p.mode === 'wet' ? 0.10 : 0.0001;
-      const wetGateGain = ctx.createGain();
-      wetGateGain.gain.value = 1.0;
-
-      const wetFilter = ctx.createBiquadFilter();
-      wetFilter.type = 'lowpass';
-      wetFilter.frequency.value = 2600;
-      wetFilter.Q.value = 4.0;
-      wetFilter.connect(wetGateGain);
-      wetGateGain.connect(wetGain);
-      wetGain.connect(ctx.destination);
-
-      let freqs = [130.81, 261.63, 392.0, 587.33];
-      let waveType = 'sawtooth';
-      let lfoRate = 2.4;
-      let lfoDepth = 1100;
-
-      switch (p.modId) {
-        case 'phase': freqs = [196.0, 293.66, 440.0, 659.25];  waveType = 'sine';     lfoRate = 0.35; lfoDepth = 600; break;
-        case 'gate':  freqs = [130.81, 196.0, 329.63, 523.25]; waveType = 'sawtooth'; lfoRate = 6.0;  lfoDepth = 1500; break;
-        case 'comp':  freqs = [130.81, 196.0, 246.94, 392.0];  waveType = 'sawtooth'; lfoRate = 1.2;  lfoDepth = 480; break;
-        case 'enc':   freqs = [146.83, 293.66, 466.16, 880.0]; waveType = 'square';   lfoRate = 9.0;  lfoDepth = 1800; break;
-        case 'shift': freqs = [130.81, 392.0, 523.25, 1046.5]; waveType = 'triangle'; lfoRate = 1.5;  lfoDepth = 920; break;
-      }
-
-      freqs.forEach((f, idx) => {
-        const o = ctx.createOscillator();
-        o.type = waveType;
-        o.frequency.value = f * (1 + idx * 0.002);
-        const g = ctx.createGain();
-        g.gain.value = 0.06;
-        o.connect(g);
-        g.connect(wetFilter);
-        o.start();
-        oscs.push(o);
-      });
-
-      const lfo = ctx.createOscillator();
-      const lfoGain = ctx.createGain();
-      lfo.frequency.value = lfoRate;
-      lfoGain.gain.value = lfoDepth;
-      lfo.connect(lfoGain);
-      lfoGain.connect(wetFilter.frequency);
-      lfo.start();
-      lfos.push(lfo);
-
-      let timer = null;
-      if (p.modId === 'gate') {
-        let on = true;
-        timer = setInterval(() => {
-          on = !on;
-          wetGateGain.gain.setTargetAtTime(on ? 1.0 : 0.1, ctx.currentTime, 0.018);
-        }, 210);
-      }
-
-      this.synthRig = { ctx, dryGain, wetGain, oscs, lfos, timer };
     }
 
     stopAll(resetProgress = false) {
       if (this.active) {
         const prev = this.active;
+        prev.playOffset = resetProgress ? 0 : this.getCurrentOffset(prev);
+        prev.progress = prev.duration > 0 ? (prev.playOffset / prev.duration) : 0;
         prev.el.classList.remove('is-playing');
-        if (prev.hasRealFiles) {
-          prev.dryAudio.pause();
-          prev.wetAudio.pause();
-        }
-        this.stopSynth();
-        if (resetProgress) {
-          prev.progress = 0;
-          prev.synthOffset = 0;
-        }
+        this.stopRig();
         this.active = null;
         this.drawWave(prev);
       }
@@ -680,46 +642,27 @@
       }
 
       this.stopAll(false);
-      const isReal = await this.probeRealFiles(p);
+      this.ensureContext();
       this.active = p;
       p.el.classList.add('is-playing');
 
-      if (isReal) {
-        const dur = (isFinite(p.wetAudio.duration) && p.wetAudio.duration > 0) ? p.wetAudio.duration : p.duration;
-        p.duration = dur;
-        const startPos = clamp(p.progress * dur, 0, Math.max(0, dur - 0.05));
-        p.dryAudio.muted = (p.mode === 'wet');
-        p.wetAudio.muted = (p.mode !== 'wet');
-        try { p.dryAudio.currentTime = startPos; } catch (_) {}
-        try { p.wetAudio.currentTime = startPos; } catch (_) {}
-        Promise.all([p.dryAudio.play(), p.wetAudio.play()]).catch(() => {
-          p.hasRealFiles = false;
-          p.synthOffset = p.progress * p.duration;
-          p.synthStartAt = performance.now();
-          this.startDualSynth(p);
-        });
-      } else {
-        p.synthOffset = p.progress * p.duration;
-        p.synthStartAt = performance.now();
-        this.startDualSynth(p);
+      const ok = await this.loadBuffers(p);
+      // Guard if user paused or switched player while decoding
+      if (this.active !== p) return;
+      if (!ok) {
+        this.stopAll(false);
+        return;
       }
 
+      this.startSyncedRig(p, p.playOffset);
       this.tick();
     }
 
     seek(p, frac) {
-      p.progress = frac;
-      const dur = (p.hasRealFiles && isFinite(p.wetAudio.duration) && p.wetAudio.duration > 0)
-        ? p.wetAudio.duration
-        : p.duration;
-      p.duration = dur;
-      if (p.hasRealFiles) {
-        const t = clamp(frac * dur, 0, Math.max(0, dur - 0.05));
-        try { p.dryAudio.currentTime = t; } catch (_) {}
-        try { p.wetAudio.currentTime = t; } catch (_) {}
-      } else {
-        p.synthOffset = frac * dur;
-        p.synthStartAt = performance.now();
+      p.progress = clamp(frac, 0, 1);
+      p.playOffset = p.progress * p.duration;
+      if (this.active === p && p.dryBuffer && p.wetBuffer) {
+        this.startSyncedRig(p, p.playOffset);
       }
       this.drawWave(p);
     }
@@ -727,22 +670,11 @@
     tick() {
       const p = this.active;
       if (!p) return;
-      let frac = 0;
-      if (p.hasRealFiles) {
-        const master = p.mode === 'wet' ? p.wetAudio : p.dryAudio;
-        const slave  = p.mode === 'wet' ? p.dryAudio : p.wetAudio;
-        const dur = (isFinite(master.duration) && master.duration > 0) ? master.duration : p.duration;
-        p.duration = dur;
-        // Silently keep the muted track tightly locked to the audible master track
-        if (!master.paused && Math.abs(slave.currentTime - master.currentTime) > 0.04) {
-          try { slave.currentTime = master.currentTime; } catch (_) {}
-        }
-        frac = dur > 0 ? ((master.currentTime % dur) / dur) : 0;
-      } else {
-        const elapsed = (performance.now() - p.synthStartAt) * 0.001;
-        frac = ((p.synthOffset + elapsed) % p.duration) / p.duration;
+      if (this.activeRig && this.audioCtx) {
+        const pos = this.getCurrentOffset(p);
+        p.playOffset = pos;
+        p.progress = this.activeRig.duration > 0 ? (pos / this.activeRig.duration) : 0;
       }
-      p.progress = frac;
       this.drawWave(p);
       this.rafId = requestAnimationFrame(() => this.tick());
     }
